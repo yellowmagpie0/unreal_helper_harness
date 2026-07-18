@@ -29,13 +29,17 @@ export class UnrealPolicyEngine {
     return { allowed: true, risk: entry.risk, reason: entry.description, entry };
   }
 
-  auditCatalog(catalog: Array<{ toolset: string; tool: string }>): CatalogAudit {
+  toolsetNames(): Set<string> {
+    return new Set([...this.entries.values()].map((entry) => entry.toolset));
+  }
+
+  auditCatalog(catalog: Array<{ toolset: string; tool: string }>, auditedToolsets = this.toolsetNames()): CatalogAudit {
     const actual = new Set(catalog.map((item) => key(item.toolset, item.tool)));
     const unknown = catalog.filter((item) => !this.entries.has(key(item.toolset, item.tool)));
     const missing = [...this.entries.values()]
+      .filter((entry) => auditedToolsets.has(entry.toolset))
       .filter((entry) => !actual.has(key(entry.toolset, entry.tool)))
       .map(({ toolset, tool }) => ({ toolset, tool }));
     return { unknown, missing };
   }
 }
-

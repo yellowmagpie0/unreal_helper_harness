@@ -3,6 +3,8 @@ import { ReadOnlyFsService } from "../fs/service.ts";
 import { InstructionLoader } from "../instructions/loader.ts";
 import { SkillRegistry } from "../instructions/skills.ts";
 import { UnrealMcpClient } from "../mcp/client.ts";
+import { inspectNestedCatalog } from "../policy/catalog.ts";
+import { UnrealPolicyEngine } from "../policy/engine.ts";
 import { LocalChatProvider } from "../providers/local-chat.ts";
 import type { ProjectSelection } from "./project.ts";
 
@@ -69,6 +71,16 @@ export async function runDoctor(config: AppConfig, selection?: ProjectSelection)
     const expected = ["list_toolsets", "describe_toolset", "call_tool"];
     const missing = expected.filter((name) => !names.has(name));
     checks.push({ name: "unreal-mcp", ok: missing.length === 0, detail: missing.length === 0 ? `${tools.length} outer tools available` : `missing ${missing.join(", ")}` });
+    if (missing.length === 0) {
+      const policy = new UnrealPolicyEngine();
+      const catalog = await inspectNestedCatalog(mcp, policy.toolsetNames());
+      const audit = policy.auditCatalog(catalog.operations, new Set(catalog.inspectedToolsets));
+      checks.push({
+        name: "unreal-policy-catalog",
+        ok: catalog.inspectedToolsets.length > 0 && audit.unknown.length === 0 && audit.missing.length === 0,
+        detail: `${catalog.inspectedToolsets.length} approved toolsets inspected, ${catalog.operations.length} operations, ${audit.unknown.length} unknown, ${audit.missing.length} missing`,
+      });
+    }
   } catch (error) {
     checks.push({ name: "unreal-mcp", ok: false, detail: error instanceof Error ? error.message : String(error) });
   } finally {
