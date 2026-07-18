@@ -13,6 +13,8 @@ describe("configuration", () => {
     expect(reduced.agent.maxIterations).toBe(4);
     expect(() => mergeConfig(DEFAULT_CONFIG, { budgets: { maxTurnUsd: 3 } })).toThrow();
     expect(() => mergeConfig(DEFAULT_CONFIG, { agent: { maxIterations: 17 } })).toThrow();
+    expect(() => mergeConfig(DEFAULT_CONFIG, { mcp: { url: "https://remote.example/mcp" } })).toThrow("loopback");
+    expect(() => mergeConfig(DEFAULT_CONFIG, { providers: { cloud: { baseUrl: "https://proxy.example/v1" } } })).toThrow();
   });
 
   test("uses platform-specific application data rather than the project", () => {
@@ -24,4 +26,3 @@ describe("configuration", () => {
     );
   });
 });
-

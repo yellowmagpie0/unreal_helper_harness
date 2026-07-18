@@ -7,22 +7,32 @@
     "unreal-helper": "src/cli.ts"
   },
   "scripts": {
-    "start": "bun run src/cli.ts",
+    "start": "bun --preload @opentui/solid/preload run src/cli.ts",
     "typecheck": "tsc --noEmit",
-    "test": "bun test --timeout 30000",
-    "test:unit": "bun test tests/unit --timeout 30000",
-    "test:functional": "bun test tests/functional --timeout 30000",
-    "test:e2e": "bun test tests/e2e --timeout 120000",
-    "test:coverage": "bun test --coverage --timeout 30000",
-    "build:linux": "bun build src/cli.ts --compile --target=bun-linux-x64-baseline --outfile dist/unreal-helper-linux-x64",
-    "build:windows": "bun build src/cli.ts --compile --target=bun-windows-x64-baseline --outfile dist/unreal-helper-windows-x64.exe",
-    "build": "bun run build:linux && bun run build:windows",
+    "test": "bun test --preload @opentui/solid/preload --timeout 30000",
+    "test:unit": "bun test --preload @opentui/solid/preload tests/unit --timeout 30000",
+    "test:functional": "bun test --preload @opentui/solid/preload tests/functional --timeout 30000",
+    "test:e2e": "bun test --preload @opentui/solid/preload tests/e2e --timeout 120000",
+    "test:coverage": "bun test --preload @opentui/solid/preload --coverage --timeout 30000",
+    "build:linux": "bun run scripts/build.ts linux",
+    "build:windows": "bun run scripts/build.ts windows",
+    "build": "bun run scripts/build.ts all",
     "check": "bun run typecheck && bun run test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.29.0",
     "@napi-rs/keyring": "1.3.0",
+    "@napi-rs/keyring-linux-x64-gnu": "1.3.0",
+    "@napi-rs/keyring-win32-x64-msvc": "1.3.0",
     "@opentui/core": "0.4.5",
+    "@opentui/core-darwin-arm64": "0.4.5",
+    "@opentui/core-darwin-x64": "0.4.5",
+    "@opentui/core-linux-arm64": "0.4.5",
+    "@opentui/core-linux-arm64-musl": "0.4.5",
+    "@opentui/core-linux-x64": "0.4.5",
+    "@opentui/core-linux-x64-musl": "0.4.5",
+    "@opentui/core-win32-arm64": "0.4.5",
+    "@opentui/core-win32-x64": "0.4.5",
     "@opentui/solid": "0.4.5",
     "commander": "14.0.2",
     "openai": "6.48.0",
@@ -31,7 +41,7 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
-    "@types/bun": "1.2.20",
+    "@types/bun": "1.3.14",
     "typescript": "5.9.2"
   },
   "engines": {

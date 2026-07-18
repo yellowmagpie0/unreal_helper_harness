@@ -129,6 +129,14 @@ export class UnrealHelperHarness {
     return this.current;
   }
 
+  get profile(): "local" | "cloud" {
+    return this.options.profile;
+  }
+
+  get toolNames(): string[] {
+    return this.router.definitions().map((tool) => tool.name);
+  }
+
   async ask(input: string, signal?: AbortSignal) {
     const expanded = await expandExplicitSkills(input, this.registry);
     this.store.appendEvent(this.current.id, "user", { text: input });

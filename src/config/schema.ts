@@ -1,14 +1,19 @@
 import { z } from "zod";
 
+const loopbackUrl = z.string().url().refine((value) => {
+  const host = new URL(value).hostname;
+  return host === "127.0.0.1" || host === "localhost" || host === "[::1]" || host === "::1";
+}, "URL must use a loopback host");
+
 const providerBase = z.object({
-  baseUrl: z.string().url(),
+  baseUrl: loopbackUrl,
   model: z.string().min(1),
 });
 
 export const appConfigSchema = z.object({
   version: z.literal(1),
   mcp: z.object({
-    url: z.string().url(),
+    url: loopbackUrl,
     timeoutMs: z.number().int().min(1_000).max(120_000),
   }),
   providers: z.object({
@@ -16,7 +21,9 @@ export const appConfigSchema = z.object({
       kind: z.literal("openai-chat"),
       apiKey: z.string().min(1),
     }),
-    cloud: providerBase.extend({
+    cloud: z.object({
+      baseUrl: z.literal("https://api.openai.com/v1"),
+      model: z.string().min(1),
       kind: z.literal("openai-responses"),
       credentialId: z.string().min(1),
       reasoningEffort: z.literal("high"),
