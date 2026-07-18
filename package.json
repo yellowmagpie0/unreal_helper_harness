@@ -17,6 +17,9 @@
     "build:linux": "bun run scripts/build.ts linux",
     "build:windows": "bun run scripts/build.ts windows",
     "build": "bun run scripts/build.ts all",
+    "package:linux": "bun run build:linux && bun run scripts/package-release.ts linux",
+    "package:windows": "bun run build:windows && bun run scripts/package-release.ts windows",
+    "package:release": "bun run build && bun run scripts/package-release.ts all",
     "audit:ue-policy": "bun run scripts/audit-ue-policy-source.ts",
     "check": "bun run typecheck && bun run test"
   },
