@@ -2,6 +2,7 @@ import type { ToolDefinition } from "../providers/types.ts";
 
 export interface RoutedTool {
   definition: ToolDefinition;
+  validate?(value: unknown): Record<string, unknown>;
   execute(argumentsValue: Record<string, unknown>): Promise<unknown>;
 }
 
@@ -38,7 +39,10 @@ export class ToolRouter {
       return { output: JSON.stringify({ error: `Arguments for ${name} must be an object` }), isError: true };
     }
     try {
-      const output = await tool.execute(argumentsValue as Record<string, unknown>);
+      const validated = tool.validate
+        ? tool.validate(argumentsValue)
+        : argumentsValue as Record<string, unknown>;
+      const output = await tool.execute(validated);
       return { output: JSON.stringify(output), isError: false };
     } catch (error) {
       return {
@@ -48,4 +52,3 @@ export class ToolRouter {
     }
   }
 }
-

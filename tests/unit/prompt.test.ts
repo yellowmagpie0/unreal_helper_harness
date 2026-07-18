@@ -1,0 +1,53 @@
+import { describe, expect, test } from "bun:test";
+import { buildSystemPrompt, expandExplicitSkills, InstructionConflictError } from "../../src/agent/prompt.ts";
+import type { InstructionBundle, SkillCatalog } from "../../src/instructions/types.ts";
+
+const bundle: InstructionBundle = {
+  documents: [],
+  conflicts: [],
+  diagnostics: [],
+  combinedContent: "Project guidance",
+};
+const catalog: SkillCatalog = {
+  skills: [{
+    id: "agents:lighting",
+    name: "lighting",
+    description: "Reviews lighting",
+    path: "/project/.agents/skills/lighting/SKILL.md",
+    root: "/project/.agents/skills/lighting",
+    source: "agents",
+    compatibility: "compatible",
+  }],
+  modelCatalog: "- agents:lighting [compatible]: Reviews lighting",
+  omitted: 0,
+  diagnostics: [],
+};
+
+describe("agent context", () => {
+  test("includes project guidance and progressively disclosed Skill metadata", () => {
+    const prompt = buildSystemPrompt(bundle, catalog);
+    expect(prompt).toContain("Project guidance");
+    expect(prompt).toContain("agents:lighting");
+    expect(prompt).toContain("cannot grant capabilities");
+  });
+
+  test("stops before model execution when project formats directly conflict", () => {
+    const conflicting = structuredClone(bundle);
+    conflicting.conflicts.push({
+      scope: "/project",
+      left: { path: "AGENTS.md", directive: "Always use X" },
+      right: { path: "CLAUDE.md", directive: "Never use X" },
+    });
+    expect(() => buildSystemPrompt(conflicting, catalog)).toThrow(InstructionConflictError);
+  });
+
+  test("expands explicit Skill mentions before the user request", async () => {
+    const expanded = await expandExplicitSkills("Please $lighting review this", {
+      async activate() {
+        return { skill: { id: "agents:lighting" }, capabilityNotice: "Guidance only", instructions: "Inspect contrast." };
+      },
+    });
+    expect(expanded).toContain("Inspect contrast");
+    expect(expanded).toContain("<user_request>Please $lighting review this</user_request>");
+  });
+});
