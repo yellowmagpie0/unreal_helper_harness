@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { UE_5_8_POLICY } from "./manifest.ts";
+import { UE_5_8_DENIED, UE_5_8_POLICY } from "./manifest.ts";
 
 const PYTHON_ROOT = "Plugins/Experimental/Toolsets/EditorToolset/Content/Python/editor_toolset/toolsets";
 
-const SOURCE_PATHS: Readonly<Record<string, string>> = Object.freeze({
+export const SOURCE_PATHS: Readonly<Record<string, string>> = Object.freeze({
   "editor_toolset.toolsets.scene.SceneTools": `${PYTHON_ROOT}/scene.py`,
   "editor_toolset.toolsets.actor.ActorTools": `${PYTHON_ROOT}/actor.py`,
   "editor_toolset.toolsets.asset.AssetTools": `${PYTHON_ROOT}/asset.py`,
@@ -49,7 +49,16 @@ export function cppToolCalls(source: string): Set<string> {
 
 export interface SourceAuditResult {
   checked: number;
+  denied: number;
   missing: Array<{ toolset: string; tool: string; source: string }>;
+  unclassified: Array<{ toolset: string; tool: string; source: string }>;
+}
+
+export function configuredEngineRoot(
+  args: readonly string[],
+  env: Readonly<Record<string, string | undefined>>,
+): string | undefined {
+  return args[0] ?? env.UNREAL_ENGINE_ROOT ?? env.UE_ENGINE_ROOT;
 }
 
 export async function auditPolicySources(engineRoot: string): Promise<SourceAuditResult> {
@@ -64,5 +73,15 @@ export async function auditPolicySources(engineRoot: string): Promise<SourceAudi
       ? [{ toolset: entry.toolset, tool: entry.tool, source }]
       : [];
   });
-  return { checked: UE_5_8_POLICY.length, missing };
+  const classified = new Set([
+    ...UE_5_8_POLICY.map((entry) => `${entry.toolset}\u0000${entry.tool}`),
+    ...UE_5_8_DENIED.map((entry) => `${entry.toolset}\u0000${entry.tool}`),
+  ]);
+  const unclassified = [...available.entries()].flatMap(([toolset, tools]) => {
+    const source = SOURCE_PATHS[toolset]!;
+    return [...tools]
+      .filter((tool) => !classified.has(`${toolset}\u0000${tool}`))
+      .map((tool) => ({ toolset, tool, source }));
+  });
+  return { checked: UE_5_8_POLICY.length, denied: UE_5_8_DENIED.length, missing, unclassified };
 }

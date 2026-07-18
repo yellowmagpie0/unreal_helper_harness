@@ -78,7 +78,7 @@ export async function runDoctor(config: AppConfig, selection?: ProjectSelection)
       checks.push({
         name: "unreal-policy-catalog",
         ok: catalog.inspectedToolsets.length > 0 && audit.unknown.length === 0 && audit.missing.length === 0,
-        detail: `${catalog.inspectedToolsets.length} approved toolsets inspected, ${catalog.operations.length} operations, ${audit.unknown.length} unknown, ${audit.missing.length} missing`,
+        detail: `${catalog.inspectedToolsets.length} approved toolsets inspected, ${catalog.operations.length} operations, ${audit.denied.length} explicitly denied, ${audit.unknown.length} unknown, ${audit.missing.length} missing`,
       });
     }
   } catch (error) {

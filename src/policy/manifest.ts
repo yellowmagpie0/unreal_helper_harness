@@ -176,6 +176,23 @@ export const UE_5_8_POLICY: readonly PolicyEntry[] = Object.freeze([
   ...entries(PROGRAMMATIC, "raw_python", ["execute_tool_script"], "Runs Epic's sandboxed programmatic tool script"),
 ]);
 
+export interface DeniedPolicyEntry {
+  toolset: string;
+  tool: string;
+  reason: string;
+}
+
+/** Exact UE 5.8 operations deliberately excluded from the capability surface. */
+export const UE_5_8_DENIED: readonly DeniedPolicyEntry[] = Object.freeze([
+  { toolset: ASSET, tool: "read_file", reason: "Bypasses the project read-only filesystem service" },
+  { toolset: ASSET, tool: "write_file", reason: "Bypasses the prohibition on direct filesystem writes" },
+  ...["Click", "Drag", "FillForm", "Hover", "PressKey", "SelectOption", "Type", "Windows"].map((tool) => ({
+    toolset: SLATE,
+    tool,
+    reason: "Interactive Slate input is outside the content-operation boundary",
+  })),
+]);
+
 export const POLICY_TOOLSETS = Object.freeze({
   SCENE, ACTOR, ASSET, OBJECT, BLUEPRINT, PRIMITIVE, STATIC_MESH, SKELETAL_MESH, TEXTURE,
   MATERIAL, MATERIAL_INSTANCE, DATA_ASSET, DATA_TABLE, CURVE_TABLE, STRING_TABLE, PROGRAMMATIC,
