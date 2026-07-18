@@ -1,5 +1,7 @@
 # User Guide
 
+For a visual, presentation-style walkthrough with real interface captures, open the [designer and artist tutorial](presentations/user-tutorial.html).
+
 ## Selecting a project
 
 Pass either one `.uproject` file or a directory containing exactly one project within four directory levels:

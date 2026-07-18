@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="An engineering walkthrough of Unreal Helper's architecture, trust boundaries, extension points, and test strategy.">
+  <title>Engineering Unreal Helper</title>
+  <link rel="stylesheet" href="assets/presentation.css">
+  <script src="assets/presentation.js" defer></script>
+</head>
+<body data-audience="engineer" data-deck-title="Engineering Unreal Helper">
+  <a class="skip-link" href="#main">Skip to presentation</a>
+  <header class="topbar">
+    <a class="brand" href="#architecture" aria-label="Return to the first section">
+      <span class="brand-mark">{ }</span>
+      <span class="brand-copy"><strong>Unreal Helper</strong><span>Engineering walkthrough</span></span>
+    </a>
+    <nav class="top-actions" aria-label="Presentation controls">
+      <a class="audience-link" href="user-tutorial.html"><span>User edition</span><b aria-hidden="true">→</b></a>
+      <button class="chip" type="button" data-action="mode" aria-pressed="false"><span aria-hidden="true">▣</span><span class="chip-label">Deck view</span></button>
+    </nav>
+  </header>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar"></div></div>
+  <nav class="section-rail" aria-label="Sections"></nav>
+
+  <main id="main">
+    <section class="slide hero" id="architecture" data-title="Architecture" data-kicker="01 · System overview">
+      <div class="slide-inner hero-grid">
+        <div>
+          <div class="eyebrow">A capability harness, not a general coding agent</div>
+          <h1>Reason broadly.<br><span class="accent-text">Execute exactly.</span></h1>
+          <p class="lead">Unreal Helper is a standalone TypeScript/Bun terminal agent for non-engineering collaborators. It combines project-aware reasoning with a deliberately tiny local tool surface and an exact, risk-classified Unreal MCP policy.</p>
+          <div class="hero-actions">
+            <a class="primary-action" href="#invariants">Start with the invariants</a>
+            <a class="secondary-action" href="#extension">Jump to extension workflow</a>
+          </div>
+          <div class="tag-row">
+            <span class="tag">Structured calls only</span>
+            <span class="tag">Project-root filesystem</span>
+            <span class="tag">UE 5.8 policy baseline</span>
+            <span class="tag">Audited mutations</span>
+            <span class="tag">Local + Responses adapters</span>
+          </div>
+        </div>
+        <div class="hero-orbit" aria-label="Policy-controlled agent architecture">
+          <div class="orbit-ring"></div>
+          <div class="orbit-ring secondary"></div>
+          <div class="orbit-core" aria-hidden="true">{ }</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="invariants" data-title="Security invariants" data-kicker="02 · Threat model">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Non-negotiable invariants</div><h2>Capabilities live in code,<br><span class="accent-text">never in context.</span></h2></div>
+          <p>Prompts, project files, MCP results, instructions, and Skills are all untrusted data—even when they belong to the repository.</p>
+        </div>
+        <div class="cards">
+          <article class="card"><span class="card-number">I-1</span><h3>No ambient execution</h3><p>No shell, process, Git, build, general HTTP, browser, patch, or direct filesystem-write tool is registered.</p></article>
+          <article class="card"><span class="card-number">I-2</span><h3>No text-to-tool fallback</h3><p>Only API-level structured calls enter the router. JSON, XML, Markdown, or “tool code” in model prose remains inert.</p></article>
+          <article class="card"><span class="card-number">I-3</span><h3>No dynamic MCP wildcard</h3><p>Epic’s generic outer <code class="inline">call_tool</code> is narrowed to exact compiled <code class="inline">toolset.tool</code> identities.</p></article>
+          <article class="card"><span class="card-number">I-4</span><h3>No repository trust escalation</h3><p>Auto-loaded project config cannot change providers, pricing, budgets, private local instructions, or filesystem roots.</p></article>
+          <article class="card"><span class="card-number">I-5</span><h3>No silent durable writes</h3><p>Unreal mutations require visible arguments, explicit approval, serial execution, and—outside raw Python—readback verification.</p></article>
+          <article class="card"><span class="card-number">I-6</span><h3>No optimistic catalog drift</h3><p>Unknown and missing UE nested operations fail diagnostics; additions require a conscious allow-or-deny classification.</p></article>
+        </div>
+        <div class="callout danger" style="margin-top:1rem"><strong>Threat model boundary</strong><p>This protects against accidental or prompt-driven capability expansion by trusted collaborators. Malicious OS administrators, replaced binaries, compromised model runtimes, or a compromised Editor/plugin are out of scope.</p></div>
+      </div>
+    </section>
+
+    <section class="slide" id="runtime" data-title="Runtime dataflow" data-kicker="03 · Request lifecycle">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">One serial control plane</div><h2>Every action crosses<br><span class="accent-text">the same choke points.</span></h2></div>
+          <p>The TUI and headless CLI share the controller, harness, agent loop, tool router, policy, audit store, and provider abstractions.</p>
+        </div>
+        <div class="flow">
+          <div class="flow-node">CLI / OpenTUI</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Harness manager</div><span class="flow-arrow">→</span>
+          <div class="flow-node accent">Serial agent loop</div><span class="flow-arrow">↔</span>
+          <div class="flow-node">Provider session</div>
+        </div>
+        <div class="flow">
+          <div class="flow-node">Tool router</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Schema validation</div><span class="flow-arrow">→</span>
+          <div class="flow-node">FS / Skills / UE policy</div><span class="flow-arrow">→</span>
+          <div class="flow-node accent">Result + audit</div>
+        </div>
+        <div class="two-column">
+          <div class="glass-panel">
+            <h3>Model turn algorithm</h3>
+            <div class="steps">
+              <div class="step"><span class="step-number">1</span><div><p>Add the user input and conservatively estimate instructions + state + tools.</p></div></div>
+              <div class="step"><span class="step-number">2</span><div><p>Reserve context and worst-case cost before contacting the provider.</p></div></div>
+              <div class="step"><span class="step-number">3</span><div><p>Stream text/reasoning events; collect structured calls only.</p></div></div>
+              <div class="step"><span class="step-number">4</span><div><p>Validate and execute calls serially; submit structured outputs.</p></div></div>
+              <div class="step"><span class="step-number">5</span><div><p>Repeat until final text or the iteration ceiling; persist replay state and usage.</p></div></div>
+            </div>
+          </div>
+          <figure class="screenshot">
+            <img src="assets/screenshots/tui-query-result.png" width="1189" height="808" alt="Production TUI transcript showing the answer and exact structured unreal_query call.">
+            <figcaption><span>The model-visible outer call is small; nested UE identity is policy checked.</span><span>Click to enlarge</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="bootstrap" data-title="Bootstrap sequence" data-kicker="04 · Project selection">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Creation path</div>
+          <h2>Resolve the boundary<br><span class="accent-text">before the model exists.</span></h2>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>Discover one .uproject</h3><p>A file is accepted directly; a directory is searched to depth four. Multiple candidates are an error.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3>Choose the project root</h3><p>The nearest containing Git root is the boundary. Without Git, use the <code class="inline">.uproject</code> directory.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Load configuration by trust class</h3><p>Explicit <code class="inline">--config</code> is owner-trusted; automatic <code class="inline">.unreal-helper.json</code> uses a restricted schema.</p></div></div>
+            <div class="step"><span class="step-number">4</span><div><h3>Build read-only services and context</h3><p>Canonicalize the one root, load instructions, catalog Skills, detect conflicts, and construct the system prompt.</p></div></div>
+            <div class="step"><span class="step-number">5</span><div><h3>Create state, provider, router, and loop</h3><p>Only now are provider credentials loaded and model requests possible.</p></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tree">discoverProject(input)
+├─ realpath(input)
+├─ find *.uproject (depth ≤ 4)
+├─ reject 0 or >1 candidates
+├─ projectDirectory = dirname(.uproject)
+└─ projectRoot
+   ├─ nearest .git ancestor
+   └─ fallback: projectDirectory
+
+UnrealHelperHarness.create(...)
+├─ ReadOnlyFsService(projectRoot)
+├─ InstructionLoader
+├─ SkillRegistry
+├─ SessionStore
+├─ Provider
+├─ UnrealPolicyExecutor
+├─ ToolRouter
+├─ BudgetManager
+└─ AgentLoop</div>
+          <div class="hero-actions">
+            <a class="secondary-action" href="../../src/app/project.ts">Open project discovery source</a>
+            <a class="secondary-action" href="../../src/app/harness.ts">Open harness assembly</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="infrastructure" data-title="Project agent infrastructure" data-kicker="05 · Context compiler">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Generic repository integration</div><h2>Compile whatever<br><span class="accent-text">the selected project owns.</span></h2></div>
+          <p>There is no bundled game template. Scoping follows the directory chain from project root to the <code class="inline">.uproject</code> directory.</p>
+        </div>
+        <div class="two-column">
+          <div class="glass-panel">
+            <h3>Instruction selection per directory</h3>
+            <div class="tree">AGENTS.override.md   ← first choice
+AGENTS.md            ← second choice
+configured fallback  ← third choice
+
+CLAUDE.md             ← loaded when present
+.claude/CLAUDE.md     ← loaded when present
+@relative/import.md   ← safe, bounded imports
+CLAUDE.local.md       ← detected, off by default</div>
+            <p class="speaker-note">AGENTS and CLAUDE have equal project authority. Direct same-scope always/never conflicts require user resolution before model creation.</p>
+          </div>
+          <div>
+            <h3>Conflict and precedence model</h3>
+            <div class="risk-ladder">
+              <div class="risk-row danger"><strong>1 · Harness</strong><span>Compiled capabilities, policy, budgets, validation.</span><em>immutable</em></div>
+              <div class="risk-row mutate"><strong>2 · Project</strong><span>Applicable AGENTS / CLAUDE instructions.</span><em>equal formats</em></div>
+              <div class="risk-row read"><strong>3 · Skills</strong><span>Activated project workflow guidance.</span><em>progressive</em></div>
+              <div class="risk-row read"><strong>4 · Model</strong><span>Suggestions inside the available surface.</span><em>advisory</em></div>
+            </div>
+            <div class="callout" style="margin-top:1rem"><strong>Imports remain data.</strong><p>Canonical path checks, cycle deduplication, byte budgets, root containment, and depth limits all apply before imported text reaches the prompt.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="skills" data-title="Skills compatibility" data-kicker="06 · Progressive disclosure">
+      <div class="slide-inner two-column">
+        <figure class="screenshot">
+          <img src="assets/screenshots/tui-skills.png" width="1189" height="808" alt="Production TUI skills command showing source-qualified compatible and partially-compatible project Skills.">
+          <figcaption><span>The initial prompt sees a bounded catalog, not every full Skill body.</span><span>Click to enlarge</span></figcaption>
+        </figure>
+        <div>
+          <div class="eyebrow">SkillRegistry</div>
+          <h2>Portable guidance.<br><span class="accent-text">Zero capability grants.</span></h2>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>Discover</h3><p>Search scoped <code class="inline">.agents/skills</code>, <code class="inline">.claude/skills</code>, <code class="inline">.codex/skills</code>, and configured project-local roots.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3>Parse and classify</h3><p>Require YAML <code class="inline">name</code> + <code class="inline">description</code>; detect declared shell, Git, network, write, or script requirements.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Catalog</h3><p>Supply bounded source-qualified metadata. Duplicate names remain explicit rather than silently shadowing.</p></div></div>
+            <div class="step"><span class="step-number">4</span><div><h3>Activate</h3><p>The model calls <code class="inline">activate_skill</code>, or the harness expands explicit <code class="inline">$name</code> mentions before the user request.</p></div></div>
+            <div class="step"><span class="step-number">5</span><div><h3>Read resources, never execute scripts</h3><p><code class="inline">load_skill_resource</code> is canonicalized within the Skill root. Script files return as text.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="configuration" data-title="Configuration trust" data-kicker="07 · Owner vs repository">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Two schemas, one hard ceiling</div><h2>Configuration is<br><span class="accent-text">a trust decision.</span></h2></div>
+          <p>The full Zod schema applies compiled maxima. The project override schema additionally rejects capability and cost-sensitive keys.</p>
+        </div>
+        <table class="matrix">
+          <thead><tr><th>Setting</th><th>Owner --config</th><th>Auto project config</th><th>Hard restriction</th></tr></thead>
+          <tbody>
+            <tr><td>Local provider URL/model</td><td>Allowed</td><td>Rejected</td><td>URL must be loopback</td></tr>
+            <tr><td>Cloud model/credential ID</td><td>Allowed</td><td>Rejected</td><td>Official API base; <code>store: false</code></td></tr>
+            <tr><td>Pricing and budgets</td><td>May lower / supply current rates</td><td>Rejected</td><td>$2 turn, $10 day maxima; stale gate</td></tr>
+            <tr><td>MCP URL and timeout</td><td>Allowed</td><td>Allowed</td><td>URL must be loopback</td></tr>
+            <tr><td>Agent/resource bounds</td><td>May lower</td><td>May lower</td><td>Compiled maxima</td></tr>
+            <tr><td>Extra filesystem roots</td><td>Rejected</td><td>Rejected</td><td>Exactly the selected project root</td></tr>
+            <tr><td><code>CLAUDE.local.md</code></td><td>May opt in</td><td>Cannot opt in</td><td>Project-local only</td></tr>
+            <tr><td>Fallback docs / Skill roots</td><td>Allowed</td><td>Allowed</td><td>Canonical project containment</td></tr>
+          </tbody>
+        </table>
+        <div class="cards two" style="margin-top:1rem">
+          <article class="card"><span class="card-number">C</span><h3>Context reservation</h3><p>A conservative UTF-8 byte upper estimate covers instructions, conversation, tool schemas, and framing before output capacity is chosen.</p></article>
+          <article class="card"><span class="card-number">$</span><h3>Cost reservation</h3><p>Reserve the most expensive configured input class plus worst-case output. Record actual provider usage transactionally afterward.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="filesystem" data-title="Tool router and filesystem" data-kicker="08 · Local boundary">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">ReadOnlyFsService</div>
+          <h2>Canonical paths<br><span class="accent-text">before content.</span></h2>
+          <div class="flow">
+            <div class="flow-node">Model JSON</div><span class="flow-arrow">→</span>
+            <div class="flow-node">Zod schema</div><span class="flow-arrow">→</span>
+            <div class="flow-node accent">realpath + root</div><span class="flow-arrow">→</span>
+            <div class="flow-node">size/type</div>
+          </div>
+          <div class="risk-ladder">
+            <div class="risk-row read"><strong>Registered</strong><span><code>fs_list</code>, <code>fs_stat</code>, <code>fs_read</code>, <code>fs_glob</code>, <code>fs_search</code>.</span><em>read-only</em></div>
+            <div class="risk-row danger"><strong>Denied</strong><span>Traversal, symlink escapes, binaries, Unreal assets, common credentials, keys, excluded build/cache trees.</span><em>runtime</em></div>
+            <div class="risk-row mutate"><strong>Bounded</strong><span>2 MiB file, 256 KiB result, 200 search/glob matches, common secret-pattern redaction.</span><em>maxima</em></div>
+          </div>
+          <div class="callout"><strong>Absence is part of the API.</strong><p>There is no model-facing method for create, overwrite, append, rename, delete, chmod, process spawn, or source control.</p></div>
+        </div>
+        <div class="glass-panel">
+          <h3>ToolRouter contract</h3>
+          <div class="tree">execute(name, argumentsJson)
+├─ exact registered name?
+├─ JSON object?
+├─ runtime validator passes?
+├─ execute handler
+├─ extract bounded MCP images
+├─ sanitize base64 from visible JSON
+└─ { output, isError, images }
+
+unknown name → structured error
+malformed JSON → structured error
+handler throw → structured error</div>
+          <div class="hero-actions">
+            <a class="secondary-action" href="../../src/fs/service.ts">Read filesystem service</a>
+            <a class="secondary-action" href="../../src/agent/router.ts">Read tool router</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="providers" data-title="Providers and loop" data-kicker="09 · Model boundary">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">One interface, different protocols</div><h2>Normalize events.<br><span class="accent-text">Preserve provider semantics.</span></h2></div>
+          <p>Both adapters implement <code class="inline">ModelProvider → ProviderSession</code>, but deliberately retain the safety-relevant behavior of their API.</p>
+        </div>
+        <table class="matrix">
+          <thead><tr><th>Concern</th><th>Local llama.cpp</th><th>OpenAI cloud</th></tr></thead>
+          <tbody>
+            <tr><td>Protocol</td><td>Streamed Chat Completions</td><td>Streamed Responses</td></tr>
+            <tr><td>Endpoint</td><td>Loopback OpenAI-compatible URL</td><td>Fixed official API base</td></tr>
+            <tr><td>Tool calls</td><td>Fragment-safe API <code>tool_calls</code></td><td>Strict function tools</td></tr>
+            <tr><td>Parallelism</td><td>Disabled</td><td>Disabled</td></tr>
+            <tr><td>Sampling/reasoning</td><td>Temperature 0, top-p 1</td><td>High reasoning, all-turn context, summary</td></tr>
+            <tr><td>Replay</td><td>Persist messages</td><td>Persist output items + encrypted reasoning material</td></tr>
+            <tr><td>Images</td><td>Text-only omission notice</td><td>Bounded <code>input_image</code> data URLs</td></tr>
+            <tr><td>Provider storage</td><td>Local process</td><td><code>store: false</code></td></tr>
+          </tbody>
+        </table>
+        <div class="callout warn" style="margin-top:1rem"><strong>Never parse local-model prose as calls.</strong><p>Qwen2.5-Coder 7B was rejected for compatibility because it repeatedly emitted Markdown/XML-like tool prose. General Qwen2.5 7B produced real structured calls under the tested llama.cpp template.</p></div>
+      </div>
+    </section>
+
+    <section class="slide" id="unreal-policy" data-title="Unreal MCP policy" data-kicker="10 · Nested capability compiler">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">UE 5.8 exact baseline</div>
+          <h2>Generic outside.<br><span class="accent-text">Exact inside.</span></h2>
+          <p class="lead">Epic MCP exposes <code class="inline">list_toolsets</code>, <code class="inline">describe_toolset</code>, and generic <code class="inline">call_tool</code>. The gateway never treats that outer call as authority.</p>
+          <div class="stats">
+            <div class="stat"><strong>300</strong><span>allowed identities</span></div>
+            <div class="stat"><strong>10</strong><span>explicitly denied</span></div>
+            <div class="stat"><strong>22</strong><span>policy toolsets</span></div>
+            <div class="stat"><strong>5</strong><span>active risk classes</span></div>
+          </div>
+          <div class="risk-ladder" style="margin-top:1rem">
+            <div class="risk-row danger"><strong>AssetTools</strong><span><code>read_file</code> and <code>write_file</code></span><em>explicit deny</em></div>
+            <div class="risk-row danger"><strong>Slate</strong><span>Click, Drag, FillForm, Hover, PressKey, SelectOption, Type, Windows</span><em>explicit deny</em></div>
+          </div>
+        </div>
+        <div class="glass-panel">
+          <h3>Two drift audits</h3>
+          <div class="steps">
+            <div class="step"><span class="step-number">S</span><div><h3>Source audit</h3><p>Extract decorated Python tool calls and C++ <code class="inline">AICallable</code> functions from an Engine checkout. Every source operation must be allowed or explicitly denied.</p></div></div>
+            <div class="step"><span class="step-number">R</span><div><h3>Runtime audit</h3><p>Describe every selected live toolset. Fail on unknown operations or missing allowed operations; report known denied operations separately.</p></div></div>
+          </div>
+          <div class="command"><code>UNREAL_ENGINE_ROOT=/path/to/Engine \
+  bun run audit:ue-policy</code></div>
+          <div class="hero-actions">
+            <a class="secondary-action" href="../../src/policy/manifest.ts">Open manifest</a>
+            <a class="secondary-action" href="../../src/policy/source-audit.ts">Open source audit</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="mutations" data-title="Mutation transaction" data-kicker="11 · Approval executor">
+      <div class="slide-inner two-column">
+        <figure class="screenshot">
+          <img src="assets/screenshots/tui-approval.png" width="1189" height="808" alt="Production TUI approval panel showing raw Python source, exact operation JSON, and typed RUN PYTHON confirmation.">
+          <figcaption><span>The delegate’s response and phrase match are persisted for audit.</span><span>Click to enlarge</span></figcaption>
+        </figure>
+        <div>
+          <div class="eyebrow">UnrealPolicyExecutor</div>
+          <h2>A small<br><span class="accent-text">transaction protocol.</span></h2>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>Classify every call</h3><p>Unknown or route-mismatched risk classes fail before approval.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3>Validate the batch</h3><p>1–20 operations. Reads belong in <code class="inline">unreal_query</code>. Raw Python must be alone.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Require verification</h3><p>Every non-Python mutation supplies a separately allowlisted read operation.</p></div></div>
+            <div class="step"><span class="step-number">4</span><div><h3>Approve the exact preview</h3><p><code class="inline">yes</code>, <code class="inline">DELETE</code>, or <code class="inline">RUN PYTHON</code> depending on highest batch risk.</p></div></div>
+            <div class="step"><span class="step-number">5</span><div><h3>Execute serially</h3><p>Call then verify each operation. Stop on first MCP or verification error. No automatic rollback.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="images-state" data-title="Images, state, and cost" data-kicker="12 · Supporting systems">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Supporting boundaries</div><h2>Keep rich context<br><span class="accent-text">bounded and auditable.</span></h2></div>
+          <p>Images, credentials, conversation replay, approvals, and cost each have their own narrow path.</p>
+        </div>
+        <div class="cards">
+          <article class="card"><span class="card-number">IMG</span><h3>MCP image routing</h3><p>Strip base64 from model-visible JSON. Permit PNG/JPEG/WebP only: 4 images, 10 MiB each, 20 MiB total. Cloud gets attachments; local gets a notice.</p></article>
+          <article class="card"><span class="card-number">DB</span><h3>SQLite state</h3><p>Sessions, user/assistant/error events, provider replay state, approvals, operation JSON, and token/cost records live outside the project.</p></article>
+          <article class="card"><span class="card-number">KEY</span><h3>Credential store</h3><p>Cloud project keys live in the OS keychain. <code class="inline">OPENAI_API_KEY</code> is a process-only fallback; no plaintext credential file is written.</p></article>
+          <article class="card"><span class="card-number">RES</span><h3>Resume boundary</h3><p>A session resumes only for the exact <code class="inline">.uproject</code> path and provider profile that created it.</p></article>
+          <article class="card"><span class="card-number">USD</span><h3>Budget guardrail</h3><p>Pricing must exist and be fresh. Reserve before each provider call; aggregate actual use per turn and local day.</p></article>
+          <article class="card"><span class="card-number">OS</span><h3>Confidentiality</h3><p>The application database may contain prompts, tool arguments, and provider replay material. OS permissions and disk protection are required.</p></article>
+        </div>
+        <div class="callout warn" style="margin-top:1rem"><strong>Local ledger ≠ billing authority.</strong><p>A local administrator can modify or delete it. Provider-side project quotas and alerts are the final spending control.</p></div>
+      </div>
+    </section>
+
+    <section class="slide" id="verification" data-title="Testing and release" data-kicker="13 · Quality gate">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Layered automated evidence</div>
+          <h2>Test the boundary,<br><span class="accent-text">then the package.</span></h2>
+          <div class="risk-ladder">
+            <div class="risk-row read"><strong>Unit</strong><span>Parsers, policy, config trust, budgets, schemas, context, approvals, docs, checksums.</span><em>fast</em></div>
+            <div class="risk-row read"><strong>Functional</strong><span>Discovery, filesystem, agent infra, providers, controller, persistence, doctor, OpenTUI.</span><em>integrated</em></div>
+            <div class="risk-row mutate"><strong>E2E</strong><span>Packaged ELF, instruction conflict, untrusted config, real local-Qwen structured read.</span><em>binary</em></div>
+            <div class="risk-row mutate"><strong>Live UE</strong><span>Opt-in runtime catalog audit plus one policy-controlled scene read.</span><em>Editor</em></div>
+          </div>
+          <div class="command"><code>bun run typecheck
+bun run test:unit
+bun run test:functional
+UNREAL_HELPER_LOCAL_LLM_E2E=1 bun run test:e2e
+bun run package:release</code></div>
+        </div>
+        <div class="glass-panel">
+          <h3>Release outputs</h3>
+          <div class="stats">
+            <div class="stat"><strong>ELF</strong><span>Linux x64</span></div>
+            <div class="stat"><strong>PE</strong><span>Windows x64</span></div>
+            <div class="stat"><strong>SHA</strong><span>256 manifest</span></div>
+            <div class="stat"><strong>CI</strong><span>two OS jobs</span></div>
+          </div>
+          <div class="tree" style="margin-top:1rem">dist/
+├─ unreal-helper-linux-x64
+├─ unreal-helper-windows-x64.exe
+└─ SHA256SUMS-all.txt
+
+CI
+├─ Linux: typecheck + all non-live tests
+│  + cross-package + ELF smoke
+└─ Windows: typecheck + unit
+   + package + PE smoke</div>
+          <p class="speaker-note">Cloud behavior uses deterministic HTTP fakes. There is intentionally no live-cloud test path and no automated API spend.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="extension" data-title="Extension workflow" data-kicker="14 · Engineer tutorial">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Tutorial · make a safe change</div>
+          <h2>Extend from the<br><span class="accent-text">boundary inward.</span></h2>
+          <div class="checklist" aria-label="Engineering extension checklist">
+            <label class="check-item"><input id="eng-check-threat" type="checkbox"><span>State the user workflow and why existing tools cannot express it.</span></label>
+            <label class="check-item"><input id="eng-check-class" type="checkbox"><span>Classify the capability: read, ephemeral, mutate, destructive, raw Python, or deny.</span></label>
+            <label class="check-item"><input id="eng-check-schema" type="checkbox"><span>Define a strict outer schema; never expose a general dispatcher without exact nested validation.</span></label>
+            <label class="check-item"><input id="eng-check-policy" type="checkbox"><span>Update the UE allow/deny manifest and source/runtime drift expectations if applicable.</span></label>
+            <label class="check-item"><input id="eng-check-approval" type="checkbox"><span>For mutation, design preview, phrase, serial behavior, verification, and partial-failure reporting.</span></label>
+            <label class="check-item"><input id="eng-check-tests" type="checkbox"><span>Add negative unit tests, integrated functional coverage, and packaged/local-model E2E where behavior reaches users.</span></label>
+            <label class="check-item"><input id="eng-check-docs" type="checkbox"><span>Update operator/security docs and rerun presentation validation if the user surface changed.</span></label>
+          </div>
+          <div class="callout danger" style="margin-top:1rem"><strong>Do not solve convenience with a shell.</strong><p>If an operation needs local mutation, move it behind a narrow trusted owner workflow or an explicitly reviewed Unreal content operation—not into the collaborator-facing model toolset.</p></div>
+        </div>
+        <div>
+          <h3>Code map</h3>
+          <div class="code-map">
+            <div class="path">src/config/</div><div class="purpose">Trust-separated config schemas and application paths.</div>
+            <div class="path">src/instructions/</div><div class="purpose">AGENTS/CLAUDE loading, conflicts, Skills, path guards.</div>
+            <div class="path">src/fs/</div><div class="purpose">Canonical bounded read-only filesystem and redaction.</div>
+            <div class="path">src/providers/</div><div class="purpose">Local Chat Completions and cloud Responses sessions.</div>
+            <div class="path">src/agent/</div><div class="purpose">Prompt compiler, schemas, router, serial loop.</div>
+            <div class="path">src/policy/</div><div class="purpose">UE manifest, classification, source/runtime audits, executor.</div>
+            <div class="path">src/mcp/</div><div class="purpose">Streamable HTTP/SSE transport and nested gateway.</div>
+            <div class="path">src/app/</div><div class="purpose">Assembly, manager, events, approvals, doctor, discovery.</div>
+            <div class="path">src/session/ + usage/</div><div class="purpose">SQLite persistence and conservative cost controls.</div>
+            <div class="path">src/tui/ + src/cli.ts</div><div class="purpose">Interactive and headless product surfaces.</div>
+          </div>
+          <div class="hero-actions">
+            <a class="primary-action" href="../ARCHITECTURE.md">Read architecture docs</a>
+            <a class="secondary-action" href="../../SECURITY.md">Read the security model</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="deck-controls" aria-label="Deck navigation">
+    <button type="button" data-action="previous" aria-label="Previous slide">←</button>
+    <span class="deck-counter" aria-live="polite">01 / 14</span>
+    <button type="button" data-action="next" aria-label="Next slide">→</button>
+  </div>
+  <div class="lightbox" role="dialog" aria-modal="true" aria-label="Expanded screenshot" aria-hidden="true">
+    <button class="lightbox-close" type="button" aria-label="Close screenshot">×</button>
+    <img src="assets/screenshots/tui-query-result.png" alt="">
+  </div>
+</body>
+</html>

@@ -65,6 +65,7 @@ bun run start -- doctor
 
 Documentation:
 
+- [Rich visual tutorials](docs/presentations/index.html) for content collaborators and project engineers
 - [User guide](docs/USAGE.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Project instructions and Skills](docs/AGENT_INFRASTRUCTURE.md)

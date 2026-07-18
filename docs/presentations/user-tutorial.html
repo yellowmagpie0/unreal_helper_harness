@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A visual tutorial for designers and artists using Unreal Helper safely and effectively.">
+  <title>Unreal Helper for Content Teams</title>
+  <link rel="stylesheet" href="assets/presentation.css">
+  <script src="assets/presentation.js" defer></script>
+</head>
+<body data-audience="user" data-deck-title="Unreal Helper for Content Teams">
+  <a class="skip-link" href="#main">Skip to presentation</a>
+  <header class="topbar">
+    <a class="brand" href="#welcome" aria-label="Return to the first section">
+      <span class="brand-mark">U&gt;</span>
+      <span class="brand-copy"><strong>Unreal Helper</strong><span>Designer &amp; artist tutorial</span></span>
+    </a>
+    <nav class="top-actions" aria-label="Presentation controls">
+      <a class="audience-link" href="engineer-tutorial.html"><span>Engineer edition</span><b aria-hidden="true">→</b></a>
+      <button class="chip" type="button" data-action="mode" aria-pressed="false"><span aria-hidden="true">▣</span><span class="chip-label">Deck view</span></button>
+    </nav>
+  </header>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar"></div></div>
+  <nav class="section-rail" aria-label="Sections"></nav>
+
+  <main id="main">
+    <section class="slide hero" id="welcome" data-title="Welcome" data-kicker="01 · Start here">
+      <div class="slide-inner hero-grid">
+        <div>
+          <div class="eyebrow">A safe project copilot</div>
+          <h1>Ask the game.<br><span class="accent-text">Shape the content.</span></h1>
+          <p class="lead">Unreal Helper gives designers and artists an agent that can understand project text, inspect Editor content, and make reviewed content changes—without giving it permission to edit source code or roam the machine.</p>
+          <div class="hero-actions">
+            <a class="primary-action" href="#five-minutes">Start the 5-minute tutorial</a>
+            <a class="secondary-action" href="#approval">Learn approvals first</a>
+          </div>
+          <div class="tag-row" aria-label="Key characteristics">
+            <span class="tag">Read-only project files</span>
+            <span class="tag">Reviewed Unreal changes</span>
+            <span class="tag">Project instructions &amp; Skills</span>
+            <span class="tag">Local or cloud model</span>
+          </div>
+        </div>
+        <div class="hero-orbit" aria-label="Unreal Helper connects a user, model, and Unreal Editor through policy controls">
+          <div class="orbit-ring"></div>
+          <div class="orbit-ring secondary"></div>
+          <div class="orbit-core" aria-hidden="true">U&gt;</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="mental-model" data-title="The mental model" data-kicker="02 · Know the boundary">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">The one idea to remember</div><h2>Read widely.<br><span class="accent-text">Write narrowly.</span></h2></div>
+          <p>The model is capable of reasoning, but the application—not the prompt—decides which actions physically exist.</p>
+        </div>
+        <div class="cards">
+          <article class="card"><span class="card-number">01</span><h3>Project text is inspectable</h3><p>It can list, search, and read bounded text inside the selected project. Secrets, binary assets, and paths outside the project are denied.</p></article>
+          <article class="card"><span class="card-number">02</span><h3>Unreal is policy-controlled</h3><p>Known read operations can run. Content-changing operations pause and show you their exact arguments before anything executes.</p></article>
+          <article class="card"><span class="card-number">03</span><h3>Code stays yours</h3><p>There is no shell, Git, build, direct file-write, or general web tool. C++ and project config cannot be patched; Blueprint content changes only through reviewed Unreal operations.</p></article>
+        </div>
+        <div class="flow" aria-label="Request flow">
+          <div class="flow-node">Your question</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Model reasoning</div><span class="flow-arrow">→</span>
+          <div class="flow-node accent">Registered tool</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Policy + approval</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Evidence or change</div>
+        </div>
+        <div class="callout"><strong>Tool-looking text is just text.</strong><p>A pasted JSON block, instruction file, or model message cannot secretly become an action. The provider must return a real structured call to a registered tool.</p></div>
+      </div>
+    </section>
+
+    <section class="slide" id="five-minutes" data-title="Five-minute setup" data-kicker="03 · Tutorial">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Tutorial · 5 minutes</div>
+          <h2>Open one project.<br>Verify the chain.</h2>
+          <p class="lead">Your project owner normally distributes the standalone executable and a known configuration. You only need the Editor, the model service, and the selected <code class="inline">.uproject</code>.</p>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>Open the project in Unreal Editor</h3><p>Use a safely saved working copy. The Epic MCP plugin must be enabled and listening on its configured loopback address.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3>Start the local model, if your team uses it</h3><p>The default test profile expects llama.cpp on this machine. Cloud users can skip the local server after their owner configures credentials.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Run the doctor</h3><div class="command"><code>unreal-helper doctor /work/MyGame/MyGame.uproject</code></div><p>Do not continue if project infrastructure, structured tool calls, or Unreal MCP policy checks fail.</p></div></div>
+            <div class="step"><span class="step-number">4</span><div><h3>Launch the conversation</h3><div class="command"><code>unreal-helper /work/MyGame/MyGame.uproject</code></div></div></div>
+          </div>
+        </div>
+        <div class="glass-panel">
+          <h3>What “PASS” means</h3>
+          <div class="risk-ladder">
+            <div class="risk-row read"><strong>Project</strong><span>Instructions and Skills were discovered safely.</span><em>local</em></div>
+            <div class="risk-row read"><strong>Model</strong><span>The model emitted an API-level structured probe.</span><em>local/cloud</em></div>
+            <div class="risk-row read"><strong>MCP</strong><span>The outer Epic protocol answered correctly.</span><em>Editor</em></div>
+            <div class="risk-row read"><strong>Catalog</strong><span>Nested UE tools match the compiled allow/deny baseline.</span><em>policy</em></div>
+          </div>
+          <div class="callout warn" style="margin-top:1rem"><strong>Multiple projects?</strong><p>Pass the exact <code class="inline">.uproject</code>. The harness refuses to guess when a directory contains more than one candidate.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="first-screen" data-title="Your first screen" data-kicker="04 · Orientation">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Orientation</div><h2>A small interface with<br><span class="accent-text">visible state.</span></h2></div>
+          <p>The transcript is the work area. Status, project identity, model profile, tool calls, and approvals remain visually separate.</p>
+        </div>
+        <div class="two-column" style="grid-template-columns:minmax(0,1.35fr) minmax(280px,.65fr)">
+          <figure class="screenshot">
+            <img src="assets/screenshots/tui-welcome.png" width="1189" height="808" alt="Unreal Helper terminal welcome screen showing the selected DemoGame project, local profile, read-only notice, prompt area, and command footer.">
+            <figcaption><span>Captured from the production OpenTUI component with deterministic demo data.</span><span>Click to enlarge</span></figcaption>
+          </figure>
+          <div class="annotations">
+            <div class="annotation"><span class="annotation-marker">1</span><div><h3>Project + profile</h3><p>Confirm the exact project path and whether you are using <code class="inline">local</code> or <code class="inline">cloud</code>.</p></div></div>
+            <div class="annotation"><span class="annotation-marker">2</span><div><h3>Transcript</h3><p>User messages, model answers, reasoning summaries, and structured calls have distinct labels.</p></div></div>
+            <div class="annotation"><span class="annotation-marker">3</span><div><h3>Multiline prompt</h3><p>Write naturally. Enter adds a line; Ctrl+Enter sends. Ctrl+C cancels an active turn.</p></div></div>
+            <div class="annotation"><span class="annotation-marker">4</span><div><h3>Command footer</h3><p>Slash commands manage sessions, model profiles, project infrastructure, tools, and cost.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="asking" data-title="Ask evidence-first questions" data-kicker="05 · Everyday use">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">A strong first prompt</div>
+          <h2>Ask for the answer<br><span class="accent-text">and its evidence.</span></h2>
+          <p class="lead">The best prompts name the object, the scope, and the desired format. The harness can then search project text or ask Unreal directly.</p>
+          <div class="command"><code>Which assets reference /Game/Art/Materials/M_Glow?
+List the exact asset paths and tell me which tool supplied the evidence.</code></div>
+          <div class="cards two">
+            <article class="card"><span class="card-number">A</span><h3>Good for project files</h3><p>“Find every text definition of <code class="inline">ItemRow</code> and summarize the fields.”</p></article>
+            <article class="card"><span class="card-number">B</span><h3>Good for Unreal</h3><p>“Inspect the current level and list actors under the Environment folder with missing labels.”</p></article>
+          </div>
+        </div>
+        <figure class="screenshot">
+          <img src="assets/screenshots/tui-query-result.png" width="1189" height="808" alt="Unreal Helper transcript answering which assets reference M_Glow and showing the structured unreal_query call below the answer.">
+          <figcaption><span>The structured call is visible; no project file was modified.</span><span>Click to enlarge</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="approval" data-title="Understand approvals" data-kicker="06 · Change control">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Before content changes</div><h2>The model proposes.<br><span class="accent-text">You authorize.</span></h2></div>
+          <p>Read-only calls are automatic. Anything that changes durable project content must travel through the change-batch path.</p>
+        </div>
+        <div class="risk-ladder">
+          <div class="risk-row read"><strong>Read</strong><span>Inspect assets, actors, graphs, tables, levels, references, and metadata.</span><em>No approval</em></div>
+          <div class="risk-row read"><strong>Ephemeral</strong><span>Change transient Editor or observation state without saving content.</span><em>No approval</em></div>
+          <div class="risk-row mutate"><strong>Mutate</strong><span>Create, import, set, connect, compile, move, or save allowlisted content.</span><em>Type yes</em></div>
+          <div class="risk-row danger"><strong>Destructive</strong><span>Delete or remove content and graph structure.</span><em>Type DELETE</em></div>
+          <div class="risk-row danger"><strong>Raw Python</strong><span>Run a reviewed programmatic content script inside the Editor.</span><em>Type RUN PYTHON</em></div>
+        </div>
+        <div class="flow">
+          <div class="flow-node">Proposed batch</div><span class="flow-arrow">→</span>
+          <div class="flow-node accent">Exact preview</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Your phrase</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Serial changes</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Readback checks</div>
+        </div>
+        <div class="callout warn"><strong>Approval is specific, not permanent.</strong><p>Approving one visible batch does not grant the model future permission. The batch stops on its first error and does not silently roll back completed operations.</p></div>
+      </div>
+    </section>
+
+    <section class="slide" id="review-screen" data-title="Review a change" data-kicker="07 · Tutorial">
+      <div class="slide-inner two-column">
+        <figure class="screenshot">
+          <img src="assets/screenshots/tui-approval.png" width="1189" height="808" alt="Unreal Helper high-risk approval panel showing the full Python script, operation JSON, and exact RUN PYTHON confirmation phrase.">
+          <figcaption><span>High-risk Python is isolated into a single-operation batch.</span><span>Click to enlarge</span></figcaption>
+        </figure>
+        <div>
+          <div class="eyebrow">Tutorial · approval review</div>
+          <h2>Read the operation,<br>not just the summary.</h2>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>Verify the target</h3><p>Check every asset path, level, actor, property, file import source, and destination folder.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3>Verify the action</h3><p>The structured <code class="inline">toolset.tool</code> and its arguments are authoritative. For Python, review every line.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Verify the readback</h3><p>Ordinary mutations include an approved read-only verification call. If a proposed batch lacks one, the harness rejects it.</p></div></div>
+            <div class="step"><span class="step-number">4</span><div><h3>Approve—or deny by doing anything else</h3><p>Type the displayed phrase exactly. Blank input, a typo, or any other response safely denies the batch.</p></div></div>
+          </div>
+          <div class="callout danger"><strong>Raw Python is the escape hatch.</strong><p>It can express content work that narrower tools cannot. Only approve it with source control or content backups available.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="project-knowledge" data-title="Project knowledge" data-kicker="08 · Instructions & Skills">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Your project teaches the helper</div>
+          <h2>Conventions travel<br><span class="accent-text">with the project.</span></h2>
+          <p class="lead">The harness discovers whichever project-local agent infrastructure exists. It does not assume a particular game, folder layout, naming scheme, or workflow.</p>
+          <div class="cards two">
+            <article class="card"><span class="card-number">MD</span><h3>Instructions</h3><p>Applicable <code class="inline">AGENTS.md</code> and <code class="inline">CLAUDE.md</code> files describe naming, review, and content conventions.</p></article>
+            <article class="card"><span class="card-number">SK</span><h3>Skills</h3><p>Reusable <code class="inline">SKILL.md</code> workflows are listed briefly and activated only when relevant.</p></article>
+          </div>
+          <div class="command"><code>/instructions
+/skills
+
+Use $material-review to inspect /Game/Art/Materials/M_Glow</code></div>
+          <div class="callout"><strong>Guidance never grants a tool.</strong><p>A Skill can explain a workflow, but shell, Git, direct-write, and unsupported network steps remain unavailable.</p></div>
+        </div>
+        <figure class="screenshot">
+          <img src="assets/screenshots/tui-skills.png" width="1189" height="808" alt="Unreal Helper skills screen showing a compatible material-review skill and a partially-compatible level-audit skill from different project directories.">
+          <figcaption><span>Skill IDs remain source-qualified; compatibility is visible.</span><span>Click to enlarge</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="recipes" data-title="Useful prompt recipes" data-kicker="09 · Cookbook">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Prompt cookbook</div><h2>Start from work<br><span class="accent-text">you already do.</span></h2></div>
+          <p>These patterns keep scope clear and make verification part of the request.</p>
+        </div>
+        <table class="matrix">
+          <thead><tr><th>Goal</th><th>Prompt pattern</th><th>Expected boundary</th></tr></thead>
+          <tbody>
+            <tr><td>Reference audit</td><td>“List referencers and dependencies for <code>/Game/…</code>. Separate direct from indirect evidence.”</td><td>Read-only Unreal calls</td></tr>
+            <tr><td>Level cleanup</td><td>“Inspect the current level for unlabeled actors and naming violations. Report only; do not change anything.”</td><td>Read-only Unreal calls</td></tr>
+            <tr><td>Material review</td><td>“Use <code>$material-review</code>. Compare instances and highlight inconsistent parameters.”</td><td>Skill + read-only calls</td></tr>
+            <tr><td>Safe batch edit</td><td>“Propose one batch to set these three scalar values. Include a readback for every operation.”</td><td>Approval + verification</td></tr>
+            <tr><td>Data table check</td><td>“Read the schema, list rows with missing display names, and cite row keys.”</td><td>Read-only table calls</td></tr>
+            <tr><td>Explain project behavior</td><td>“Search project text for this term, then explain what is fact versus inference.”</td><td>Read-only filesystem</td></tr>
+          </tbody>
+        </table>
+        <div class="cards" style="margin-top:1rem">
+          <article class="card"><span class="card-number">S</span><h3>Scope</h3><p>Name the project object, folder, level, or text area to inspect.</p></article>
+          <article class="card"><span class="card-number">E</span><h3>Evidence</h3><p>Ask for exact paths, row keys, actor labels, or tool-derived facts.</p></article>
+          <article class="card"><span class="card-number">C</span><h3>Change mode</h3><p>Say “report only,” “propose a batch,” or name the intended verified change.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="sessions" data-title="Sessions, models, and cost" data-kicker="10 · Control panel">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Slash-command control panel</div>
+          <h2>Keep context.<br><span class="accent-text">Change mode deliberately.</span></h2>
+          <table class="matrix">
+            <tbody>
+              <tr><td><code>/new</code></td><td>Start a clean conversation for this project and profile.</td></tr>
+              <tr><td><code>/resume</code></td><td>List saved sessions; add an ID to restore one.</td></tr>
+              <tr><td><code>/model local</code></td><td>Use the private loopback llama.cpp profile.</td></tr>
+              <tr><td><code>/model cloud</code></td><td>Use the owner-configured cloud model in a new harness session.</td></tr>
+              <tr><td><code>/cost</code></td><td>Show recorded cost for this turn and local calendar day.</td></tr>
+              <tr><td><code>/tools</code></td><td>List the small outer tool surface visible to the model.</td></tr>
+              <tr><td><code>/clear</code></td><td>Clear the visible transcript only; it does not delete saved state.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="glass-panel">
+          <h3>Local versus cloud</h3>
+          <div class="risk-ladder">
+            <div class="risk-row read"><strong>Local</strong><span>Project context stays between the harness and a loopback model service.</span><em>Lower quality</em></div>
+            <div class="risk-row mutate"><strong>Cloud</strong><span>Applicable prompts, project text, and tool results are sent to the configured provider.</span><em>Higher capability</em></div>
+          </div>
+          <div class="stats">
+            <div class="stat"><strong>16</strong><span>max iterations</span></div>
+            <div class="stat"><strong>20</strong><span>max batch ops</span></div>
+            <div class="stat"><strong>$2</strong><span>turn ceiling</span></div>
+            <div class="stat"><strong>$10</strong><span>daily ceiling</span></div>
+          </div>
+          <p class="speaker-note">These are compiled maxima. An owner config can lower them. Provider-side quotas remain the final spending authority.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="troubleshooting" data-title="Troubleshooting" data-kicker="11 · When something stops">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Fail closed is a feature</div><h2>Read the stop.<br><span class="accent-text">Fix the right layer.</span></h2></div>
+          <p>The harness prefers an explicit failure over silently widening access or guessing at a project state.</p>
+        </div>
+        <div class="cards two">
+          <article class="card"><span class="card-number">01</span><h3>“Multiple .uproject files”</h3><p>Run the command again with the exact project file rather than the containing directory.</p></article>
+          <article class="card"><span class="card-number">02</span><h3>Instruction conflict</h3><p>The interactive CLI shows both equal-authority directives. Choose which one applies; unattended mode stops.</p></article>
+          <article class="card"><span class="card-number">03</span><h3>Local model did not call a tool</h3><p>Run <code class="inline">doctor</code>. The model or chat template must support real structured tool calls, not tool-shaped prose.</p></article>
+          <article class="card"><span class="card-number">04</span><h3>Unreal catalog drift</h3><p>Stop and notify the harness owner. A changed Epic MCP catalog requires an engineer to review and recompile policy.</p></article>
+          <article class="card"><span class="card-number">05</span><h3>Path or file denied</h3><p>The target may be outside the project, an Unreal binary, a secret-like name, a symlink escape, or over the size bound.</p></article>
+          <article class="card"><span class="card-number">06</span><h3>Budget or context exhausted</h3><p>Start a focused session, reduce requested scope, or ask the owner to review safe limits and current pricing.</p></article>
+        </div>
+        <div class="command"><code>unreal-helper doctor /work/MyGame/MyGame.uproject</code></div>
+      </div>
+    </section>
+
+    <section class="slide" id="ready" data-title="Ready checklist" data-kicker="12 · Hand-off">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Your first safe session</div>
+          <h2>You are ready when<br><span class="accent-text">all five are true.</span></h2>
+          <div class="checklist" aria-label="Interactive readiness checklist">
+            <label class="check-item"><input id="user-check-project" type="checkbox"><span>I can see the exact intended <code class="inline">.uproject</code> in the header.</span></label>
+            <label class="check-item"><input id="user-check-doctor" type="checkbox"><span>The doctor passes for project infrastructure, model tools, and Unreal MCP.</span></label>
+            <label class="check-item"><input id="user-check-profile" type="checkbox"><span>I know whether project context is staying local or going to the cloud provider.</span></label>
+            <label class="check-item"><input id="user-check-approval" type="checkbox"><span>I will review exact operation arguments and typed confirmation phrases.</span></label>
+            <label class="check-item"><input id="user-check-backup" type="checkbox"><span>Source control or content backups are available before risky content work.</span></label>
+          </div>
+        </div>
+        <div class="glass-panel">
+          <h3>Starter exercise</h3>
+          <p>Use a safely saved project and begin with a report-only request:</p>
+          <div class="command"><code>Inspect the current level. Report the five most useful content-organization improvements. Cite the actor labels or folders behind each suggestion. Do not change anything.</code></div>
+          <p>Then inspect what the harness knows:</p>
+          <div class="command"><code>/instructions
+/skills
+/tools
+/cost</code></div>
+          <div class="hero-actions">
+            <a class="primary-action" href="../USAGE.md">Open the full user guide</a>
+            <a class="secondary-action" href="engineer-tutorial.html">See how it is engineered</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="deck-controls" aria-label="Deck navigation">
+    <button type="button" data-action="previous" aria-label="Previous slide">←</button>
+    <span class="deck-counter" aria-live="polite">01 / 12</span>
+    <button type="button" data-action="next" aria-label="Next slide">→</button>
+  </div>
+  <div class="lightbox" role="dialog" aria-modal="true" aria-label="Expanded screenshot" aria-hidden="true">
+    <button class="lightbox-close" type="button" aria-label="Close screenshot">×</button>
+    <img src="assets/screenshots/tui-welcome.png" alt="">
+  </div>
+</body>
+</html>

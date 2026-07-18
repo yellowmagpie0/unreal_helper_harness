@@ -15,6 +15,7 @@ bun run test:e2e
 bun run test:coverage
 bun run build
 bun run package:release
+bun run capture:presentations
 ```
 
 `bun run check` runs type checking plus all tests. CI installs native packages for all target OS/CPU combinations, runs unit and functional suites, runs packaged E2E tests, cross-compiles Linux ELF and Windows PE executables, checks the Linux binary, and publishes a SHA-256 manifest with release artifacts. A Windows job smoke-tests the Windows executable.
@@ -46,3 +47,13 @@ sha256sum -c SHA256SUMS-all.txt
 ```
 
 `dist/` is ignored by Git. Tagged `v*` builds attach both standalone binaries and the checksum manifest to a GitHub release.
+
+## Visual tutorial captures
+
+The rich tutorials in `docs/presentations/` use screenshots generated from the production OpenTUI component with a deterministic generic demo backend. Regenerate them on a machine with `chromium-browser` installed:
+
+```bash
+bun run capture:presentations
+```
+
+The capture script renders OpenTUI color spans into browser-rasterized PNGs. Unit tests verify that both audience-specific HTML tutorials remain offline, link-complete, interactive, printable, accessible, substantial, and backed by four reproducible screenshots with minimum dimensions.
