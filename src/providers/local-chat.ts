@@ -37,8 +37,11 @@ class LocalChatSession implements ProviderSession {
     private readonly client: OpenAI,
     private readonly model: string,
     instructions: string,
+    state?: unknown[],
   ) {
-    this.messages = [{ role: "system", content: instructions }];
+    this.messages = state
+      ? structuredClone(state) as ChatCompletionMessageParam[]
+      : [{ role: "system", content: instructions }];
   }
 
   addUser(content: string): void {
@@ -135,7 +138,7 @@ export class LocalChatProvider implements ModelProvider {
     this.client = new OpenAI({ baseURL: options.baseUrl, apiKey: options.apiKey });
   }
 
-  createSession(instructions: string): ProviderSession {
-    return new LocalChatSession(this.client, this.options.model, instructions);
+  createSession(instructions: string, state?: unknown[]): ProviderSession {
+    return new LocalChatSession(this.client, this.options.model, instructions, state);
   }
 }

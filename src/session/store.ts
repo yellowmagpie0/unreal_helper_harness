@@ -107,6 +107,18 @@ export class SessionStore {
     }));
   }
 
+  getSession(id: string): StoredSession | undefined {
+    const row = this.database.query("SELECT * FROM sessions WHERE id = ?").get(id) as Record<string, unknown> | null;
+    if (!row) return undefined;
+    return {
+      id: row.id as string,
+      projectPath: row.project_path as string,
+      provider: row.provider as string,
+      createdAt: row.created_at as string,
+      updatedAt: row.updated_at as string,
+    };
+  }
+
   appendEvent(sessionId: string, type: string, payload: unknown, now = new Date()): void {
     const timestamp = now.toISOString();
     const transaction = this.database.transaction(() => {

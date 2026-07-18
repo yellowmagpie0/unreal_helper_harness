@@ -53,7 +53,7 @@ export interface ProviderSession {
 
 export interface ModelProvider {
   readonly name: string;
-  createSession(instructions: string): ProviderSession;
+  createSession(instructions: string, state?: unknown[]): ProviderSession;
 }
 
 export const EMPTY_USAGE: ModelUsage = {
@@ -63,4 +63,3 @@ export const EMPTY_USAGE: ModelUsage = {
   outputTokens: 0,
   reasoningTokens: 0,
 };
-

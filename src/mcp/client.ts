@@ -58,6 +58,7 @@ export class UnrealMcpClient implements McpClientLike {
   }
 
   async listTools(): Promise<McpToolDescriptor[]> {
+    if (!this.client) await this.connect();
     const result = await this.connected().listTools(undefined, { signal: AbortSignal.timeout(this.timeoutMs) });
     return result.tools.map((tool) => ({
       name: tool.name,
@@ -68,6 +69,7 @@ export class UnrealMcpClient implements McpClientLike {
   }
 
   async callTool(name: string, argumentsValue: Record<string, unknown>): Promise<McpToolResult> {
+    if (!this.client) await this.connect();
     const result = (await this.connected().callTool(
       { name, arguments: argumentsValue },
       undefined,

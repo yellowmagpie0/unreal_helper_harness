@@ -37,7 +37,10 @@ class ResponsesSession implements ProviderSession {
     private readonly client: OpenAI,
     private readonly model: string,
     private readonly instructions: string,
-  ) {}
+    state?: unknown[],
+  ) {
+    if (state) this.input.push(...state as ResponseInputItem[]);
+  }
 
   addUser(content: string): void {
     this.input.push({ role: "user", content });
@@ -107,7 +110,7 @@ export class OpenAIResponsesProvider implements ModelProvider {
     this.client = new OpenAI({ apiKey: options.apiKey, ...(options.baseUrl ? { baseURL: options.baseUrl } : {}) });
   }
 
-  createSession(instructions: string): ProviderSession {
-    return new ResponsesSession(this.client, this.options.model, instructions);
+  createSession(instructions: string, state?: unknown[]): ProviderSession {
+    return new ResponsesSession(this.client, this.options.model, instructions, state);
   }
 }

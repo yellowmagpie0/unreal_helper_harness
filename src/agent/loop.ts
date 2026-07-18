@@ -38,8 +38,9 @@ export class AgentLoop {
     instructions: string,
     private readonly router: ToolRouter,
     private readonly options: AgentLoopOptions,
+    state?: unknown[],
   ) {
-    this.session = provider.createSession(instructions);
+    this.session = provider.createSession(instructions, state);
   }
 
   async run(userInput: string, signal?: AbortSignal): Promise<AgentResult> {
