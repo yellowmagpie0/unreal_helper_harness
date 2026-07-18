@@ -34,6 +34,15 @@ export const appConfigSchema = z.object({
     maxDayUsd: z.number().positive().max(10),
     priceMaxAgeDays: z.number().int().min(1).max(30),
   }),
+  pricing: z.object({
+    asOf: z.string().date(),
+    models: z.record(z.string(), z.object({
+      inputPerMillion: z.number().nonnegative(),
+      cachedInputPerMillion: z.number().nonnegative(),
+      cacheWritePerMillion: z.number().nonnegative(),
+      outputPerMillion: z.number().nonnegative(),
+    })),
+  }),
   filesystem: z.object({
     maxFileBytes: z.number().int().min(1).max(2 * 1024 * 1024),
     maxResultBytes: z.number().int().min(1).max(256 * 1024),
@@ -85,6 +94,23 @@ export const DEFAULT_CONFIG: AppConfig = {
     maxDayUsd: 10,
     priceMaxAgeDays: 30,
   },
+  pricing: {
+    asOf: "2026-07-18",
+    models: {
+      "gpt-5.6-terra": {
+        inputPerMillion: 2.5,
+        cachedInputPerMillion: 0.25,
+        cacheWritePerMillion: 3.125,
+        outputPerMillion: 15,
+      },
+      "local-qwen": {
+        inputPerMillion: 0,
+        cachedInputPerMillion: 0,
+        cacheWritePerMillion: 0,
+        outputPerMillion: 0,
+      },
+    },
+  },
   filesystem: {
     maxFileBytes: 2 * 1024 * 1024,
     maxResultBytes: 256 * 1024,
@@ -100,4 +126,3 @@ export const DEFAULT_CONFIG: AppConfig = {
     additionalSkillRoots: [],
   },
 };
-

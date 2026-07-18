@@ -6,6 +6,11 @@ export interface AgentLoopOptions {
   maxIterations: number;
   maxOutputTokens: number;
   onEvent?: (event: ModelEvent) => void;
+  budget?: {
+    beginTurn(): string;
+    reserve(estimatedInputTokens: number, requestedOutputTokens: number): number;
+    record(usage: ModelUsage): number;
+  };
 }
 
 export interface AgentResult {
@@ -38,18 +43,23 @@ export class AgentLoop {
   }
 
   async run(userInput: string, signal?: AbortSignal): Promise<AgentResult> {
+    this.options.budget?.beginTurn();
     this.session.addUser(userInput);
     let usage = { ...EMPTY_USAGE };
     let finalText = "";
     for (let iteration = 1; iteration <= this.options.maxIterations; iteration += 1) {
       if (signal?.aborted) throw signal.reason ?? new Error("Cancelled");
+      const estimatedInputTokens = Math.ceil(JSON.stringify(this.session.exportState()).length / 4);
+      const allowedOutputTokens = this.options.budget?.reserve(estimatedInputTokens, this.options.maxOutputTokens)
+        ?? this.options.maxOutputTokens;
       const turn = await this.session.complete({
         tools: this.router.definitions(),
-        maxOutputTokens: this.options.maxOutputTokens,
+        maxOutputTokens: allowedOutputTokens,
         ...(signal ? { signal } : {}),
         ...(this.options.onEvent ? { onEvent: this.options.onEvent } : {}),
       });
       usage = addUsage(usage, turn.usage);
+      this.options.budget?.record(turn.usage);
       finalText += turn.text;
       if (turn.toolCalls.length === 0) {
         return { text: finalText, iterations: iteration, usage, state: this.session.exportState() };
@@ -64,4 +74,3 @@ export class AgentLoop {
     throw new Error(`Agent exceeded ${this.options.maxIterations} model iterations`);
   }
 }
-
