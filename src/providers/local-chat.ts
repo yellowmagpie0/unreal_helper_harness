@@ -10,6 +10,7 @@ import type {
   ToolOutput,
 } from "./types.ts";
 import { EMPTY_USAGE } from "./types.ts";
+import { conservativeContextTokenEstimate } from "./types.ts";
 
 export interface LocalChatProviderOptions {
   baseUrl: string;
@@ -49,7 +50,7 @@ class LocalChatSession implements ProviderSession {
   }
 
   estimateContextTokens(tools: ToolDefinition[]): number {
-    return Math.ceil(JSON.stringify({ messages: this.messages, tools: tools.map(chatTool) }).length / 4);
+    return conservativeContextTokenEstimate({ messages: this.messages, tools: tools.map(chatTool) });
   }
 
   async complete(options: CompleteOptions): Promise<ModelTurn> {

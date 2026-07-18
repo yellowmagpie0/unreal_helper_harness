@@ -9,6 +9,7 @@ import type {
   ToolOutput,
 } from "../../src/providers/types.ts";
 import { EMPTY_USAGE } from "../../src/providers/types.ts";
+import { conservativeContextTokenEstimate } from "../../src/providers/types.ts";
 
 class FakeSession implements ProviderSession {
   readonly providerName = "fake";
@@ -33,6 +34,11 @@ class FakeProvider implements ModelProvider {
 const turn = (text: string, toolCalls: ModelTurn["toolCalls"] = []): ModelTurn => ({ text, toolCalls, usage: EMPTY_USAGE });
 
 describe("serial agent loop", () => {
+  test("uses a tokenizer-independent upper estimate for non-ASCII context", () => {
+    const value = { text: "design 🎨" };
+    expect(conservativeContextTokenEstimate(value)).toBe(Buffer.byteLength(JSON.stringify(value), "utf8") + 256);
+  });
+
   test("executes structured calls and returns their outputs to the provider", async () => {
     let calls = 0;
     const router = new ToolRouter([{

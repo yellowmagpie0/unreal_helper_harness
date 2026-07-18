@@ -79,7 +79,12 @@ export class BudgetManager {
     const price = this.price();
     const status = this.status();
     const remaining = Math.min(status.turnRemainingUsd, status.dayRemainingUsd);
-    const inputCost = estimatedInputTokens * price.inputPerMillion / 1_000_000;
+    const worstInputRate = Math.max(
+      price.inputPerMillion,
+      price.cachedInputPerMillion,
+      price.cacheWritePerMillion,
+    );
+    const inputCost = estimatedInputTokens * worstInputRate / 1_000_000;
     const affordableOutput = price.outputPerMillion === 0
       ? requestedOutputTokens
       : Math.floor(Math.max(0, remaining - inputCost) * 1_000_000 / price.outputPerMillion);
@@ -106,4 +111,3 @@ export class BudgetManager {
     return costUsd;
   }
 }
-

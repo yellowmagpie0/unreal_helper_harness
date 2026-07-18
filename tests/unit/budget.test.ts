@@ -21,7 +21,7 @@ describe("cloud budget enforcement", () => {
     expect(cost).toBeCloseTo(2.2625, 6);
   });
 
-  test("reserves worst-case output and stops before limits", async () => {
+  test("reserves worst-case input class and output, then stops before limits", async () => {
     const directory = await mkdtemp(join(tmpdir(), "unreal-helper-budget-"));
     directories.push(directory);
     const store = await SessionStore.open(join(directory, "state.db"));
@@ -33,6 +33,8 @@ describe("cloud budget enforcement", () => {
     const manager = new BudgetManager(store, session.id, "gpt-5.6-terra", config, () => now, true);
     manager.beginTurn();
     const allowed = manager.reserve(1_000, 8_192);
+    const expected = Math.floor((0.01 - 1_000 * 3.125 / 1_000_000) * 1_000_000 / 15);
+    expect(allowed).toBe(expected);
     expect(allowed).toBeLessThan(8_192);
     manager.record({ inputTokens: 1_000, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: allowed, reasoningTokens: allowed });
     expect(manager.status().turnSpentUsd).toBeLessThanOrEqual(0.01);
@@ -40,4 +42,3 @@ describe("cloud budget enforcement", () => {
     store.close();
   });
 });
-

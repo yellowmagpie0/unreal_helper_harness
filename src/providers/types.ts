@@ -58,6 +58,15 @@ export interface ModelProvider {
   createSession(instructions: string, state?: unknown[]): ProviderSession;
 }
 
+/**
+ * A fail-safe tokenizer-independent upper estimate. Byte-level tokenizers
+ * cannot produce more content tokens than UTF-8 bytes; the fixed allowance
+ * covers provider message framing and special tokens not present in JSON.
+ */
+export function conservativeContextTokenEstimate(value: unknown): number {
+  return Buffer.byteLength(JSON.stringify(value), "utf8") + 256;
+}
+
 export const EMPTY_USAGE: ModelUsage = {
   inputTokens: 0,
   cachedInputTokens: 0,

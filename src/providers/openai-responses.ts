@@ -12,6 +12,7 @@ import type {
   ToolOutput,
 } from "./types.ts";
 import { EMPTY_USAGE } from "./types.ts";
+import { conservativeContextTokenEstimate } from "./types.ts";
 
 export interface OpenAIResponsesProviderOptions {
   apiKey: string;
@@ -47,7 +48,7 @@ class ResponsesSession implements ProviderSession {
   }
 
   estimateContextTokens(tools: ToolDefinition[]): number {
-    return Math.ceil(JSON.stringify({ instructions: this.instructions, input: this.input, tools: tools.map(responseTool) }).length / 4);
+    return conservativeContextTokenEstimate({ instructions: this.instructions, input: this.input, tools: tools.map(responseTool) });
   }
 
   async complete(options: CompleteOptions): Promise<ModelTurn> {
