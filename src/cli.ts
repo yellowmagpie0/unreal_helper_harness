@@ -29,7 +29,11 @@ interface CommonOptions {
 async function effectiveProjectConfig(project: string, explicit?: string) {
   const selection = await discoverProject(project);
   const automatic = explicit ? undefined : await projectConfigPath(selection.projectRoot);
-  const config = await loadConfig(explicit ?? automatic);
+  const config = await loadConfig(
+    explicit ?? automatic,
+    process.cwd(),
+    explicit ? "trusted" : "project",
+  );
   return { selection, config };
 }
 

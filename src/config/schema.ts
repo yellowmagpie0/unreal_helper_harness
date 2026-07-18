@@ -54,7 +54,9 @@ export const appConfigSchema = z.object({
     maxFileBytes: z.number().int().min(1).max(2 * 1024 * 1024),
     maxResultBytes: z.number().int().min(1).max(256 * 1024),
     maxSearchMatches: z.number().int().min(1).max(200),
-    additionalReadRoots: z.array(z.string()).max(8),
+    // Kept in version 1 so old configuration files receive an explicit error
+    // instead of silently widening the filesystem boundary.
+    additionalReadRoots: z.array(z.never()).length(0),
   }),
   infrastructure: z.object({
     maxInitialInstructionBytes: z.number().int().min(1_024).max(64 * 1024),

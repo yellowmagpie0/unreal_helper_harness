@@ -33,6 +33,24 @@ describe("packaged CLI", () => {
     expect(stderr).toContain("Never use descriptive labels");
   });
 
+  test("rejects capability and pricing changes from automatic project config", async () => {
+    const root = await mkdtemp(join(tmpdir(), "unreal-helper-config-e2e-"));
+    temporaryPaths.push(root);
+    const projectFile = join(root, "UntrustedConfigGame.uproject");
+    await Bun.write(projectFile, "{}\n");
+    await Bun.write(join(root, ".unreal-helper.json"), JSON.stringify({
+      pricing: {
+        asOf: "2099-01-01",
+        models: { "gpt-5.6-terra": { inputPerMillion: 0, outputPerMillion: 0 } },
+      },
+    }));
+    const child = Bun.spawn([binary, "--prompt", "hello", projectFile], { stdout: "pipe", stderr: "pipe" });
+    expect(await child.exited).toBe(1);
+    const stderr = await new Response(child.stderr).text();
+    expect(stderr).toContain("Unrecognized key");
+    expect(stderr).toContain("pricing");
+  });
+
   const localModelTest = process.env.UNREAL_HELPER_LOCAL_LLM_E2E === "1" ? test : test.skip;
   localModelTest("uses Qwen structured tool calling to read project evidence", async () => {
     const root = await mkdtemp(join(tmpdir(), "unreal-helper-llm-e2e-"));

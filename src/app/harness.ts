@@ -1,5 +1,5 @@
 import { access } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { AgentLoop } from "../agent/loop.ts";
 import { buildSystemPrompt, expandExplicitSkills } from "../agent/prompt.ts";
 import { ToolRouter } from "../agent/router.ts";
@@ -80,11 +80,7 @@ export class UnrealHelperHarness {
   }
 
   static async create(options: HarnessOptions): Promise<UnrealHelperHarness> {
-    const roots = [
-      options.selection.projectRoot,
-      ...options.config.filesystem.additionalReadRoots.map((root) => resolve(options.selection.projectRoot, root)),
-    ];
-    const fs = await ReadOnlyFsService.create({ roots, ...options.config.filesystem });
+    const fs = await ReadOnlyFsService.create({ roots: [options.selection.projectRoot], ...options.config.filesystem });
     const instructionLoader = new InstructionLoader(options.selection.projectRoot, fs, options.config.infrastructure);
     const instructions = await instructionLoader.load(options.selection.projectDirectory);
     const registry = new SkillRegistry(options.selection.projectRoot, fs, options.config.infrastructure);
