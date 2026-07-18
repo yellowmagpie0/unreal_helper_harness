@@ -95,6 +95,14 @@ describe("provider adapters", () => {
     expect(turn.toolCalls).toEqual([{ id: "call-1", name: "fs_stat", argumentsJson: "{\"path\":\"README.md\"}" }]);
     expect(turn.usage).toMatchObject({ inputTokens: 20, cachedInputTokens: 4, outputTokens: 5, reasoningTokens: 1 });
     expect(requestBody).toMatchObject({ parallel_tool_calls: false, stream: true, model: "local-qwen" });
+    session.submitToolOutputs([{
+      callId: "call-1",
+      output: "{\"image\":\"attached\"}",
+      isError: false,
+      images: [{ mimeType: "image/png", data: "aGVsbG8=" }],
+    }]);
+    expect(JSON.stringify(session.exportState())).toContain("unavailable to this text-only local model");
+    expect(JSON.stringify(session.exportState())).not.toContain("aGVsbG8=");
   });
 
   test("streams Responses output and replays all output items with tool results", async () => {
@@ -141,11 +149,17 @@ describe("provider adapters", () => {
     const first = await session.complete({ tools: [tool], maxOutputTokens: 100 });
     expect(first.toolCalls[0]).toMatchObject({ id: "call-1", name: "fs_stat" });
     expect(first.usage).toMatchObject({ cachedInputTokens: 10, cacheWriteTokens: 2, reasoningTokens: 3 });
-    session.submitToolOutputs([{ callId: "call-1", output: "{\"size\":42}", isError: false }]);
+    session.submitToolOutputs([{
+      callId: "call-1",
+      output: "{\"size\":42}",
+      isError: false,
+      images: [{ mimeType: "image/png", data: "aGVsbG8=" }],
+    }]);
     const second = await session.complete({ tools: [tool], maxOutputTokens: 100 });
     expect(second.text).toBe("It exists.");
     expect(JSON.stringify(received[1]?.input)).toContain("encrypted");
     expect(JSON.stringify(received[1]?.input)).toContain("function_call_output");
+    expect(JSON.stringify(received[1]?.input)).toContain("data:image/png;base64,aGVsbG8=");
     expect(received[0]).toMatchObject({ store: false, parallel_tool_calls: false });
   });
 });

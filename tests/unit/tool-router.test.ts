@@ -20,5 +20,17 @@ describe("model-facing tool schemas", () => {
     expect(result.isError).toBeTrue();
     expect(result.output).toContain("Unknown tool");
   });
-});
 
+  test("separates bounded MCP images from model-visible JSON", async () => {
+    const router = new ToolRouter([{
+      definition: { name: "shot", description: "shot", parameters: { type: "object" } },
+      async execute() {
+        return { content: [{ type: "image", mimeType: "image/png", data: "aGVsbG8=" }] };
+      },
+    }]);
+    const result = await router.execute("shot", "{}");
+    expect(result.images).toEqual([{ mimeType: "image/png", data: "aGVsbG8=" }]);
+    expect(result.output).toContain("[attached separately]");
+    expect(result.output).not.toContain("aGVsbG8=");
+  });
+});

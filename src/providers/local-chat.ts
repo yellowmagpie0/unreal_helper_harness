@@ -123,7 +123,10 @@ class LocalChatSession implements ProviderSession {
 
   submitToolOutputs(outputs: ToolOutput[]): void {
     for (const output of outputs) {
-      this.messages.push({ role: "tool", tool_call_id: output.callId, content: output.output });
+      const imageNotice = output.images?.length
+        ? `\n[${output.images.length} image attachment(s) are unavailable to this text-only local model. Switch to the cloud profile for vision.]`
+        : "";
+      this.messages.push({ role: "tool", tool_call_id: output.callId, content: output.output + imageNotice });
     }
   }
 

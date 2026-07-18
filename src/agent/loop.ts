@@ -68,7 +68,7 @@ export class AgentLoop {
       const outputs: ToolOutput[] = [];
       for (const call of turn.toolCalls) {
         const result = await this.router.execute(call.name, call.argumentsJson);
-        outputs.push({ callId: call.id, output: result.output, isError: result.isError });
+        outputs.push({ callId: call.id, output: result.output, isError: result.isError, ...(result.images.length > 0 ? { images: result.images } : {}) });
       }
       this.session.submitToolOutputs(outputs);
     }

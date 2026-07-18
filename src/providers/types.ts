@@ -34,6 +34,7 @@ export interface ToolOutput {
   callId: string;
   output: string;
   isError: boolean;
+  images?: Array<{ data: string; mimeType: string }>;
 }
 
 export interface CompleteOptions {

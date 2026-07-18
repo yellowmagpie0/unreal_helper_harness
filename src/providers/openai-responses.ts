@@ -93,7 +93,20 @@ class ResponsesSession implements ProviderSession {
 
   submitToolOutputs(outputs: ToolOutput[]): void {
     for (const output of outputs) {
-      this.input.push({ type: "function_call_output", call_id: output.callId, output: output.output });
+      this.input.push({
+        type: "function_call_output",
+        call_id: output.callId,
+        output: output.images?.length
+          ? [
+              { type: "input_text", text: output.output },
+              ...output.images.map((image) => ({
+                type: "input_image" as const,
+                detail: "auto" as const,
+                image_url: `data:${image.mimeType};base64,${image.data}`,
+              })),
+            ]
+          : output.output,
+      });
     }
   }
 
