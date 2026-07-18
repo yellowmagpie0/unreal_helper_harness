@@ -28,6 +28,24 @@ function backend(): TuiBackend {
 }
 
 describe("OpenTUI interface", () => {
+  test("submits multiline prompts with the documented Ctrl+Enter binding", async () => {
+    const source = backend();
+    let received = "";
+    source.ask = async (input) => {
+      received = input;
+      return { text: "submitted", iterations: 1, usage: { inputTokens: 1, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 1, reasoningTokens: 0 }, state: [] };
+    };
+    const setup = await testRender(() => (
+      <HarnessTui backend={source} approvals={new ApprovalCoordinator()} events={new ModelEventBus()} />
+    ), { width: 110, height: 32, otherModifiersMode: true });
+    await setup.flush();
+    await setup.mockInput.typeText("Inspect this level");
+    setup.mockInput.pressEnter({ ctrl: true });
+    await setup.waitFor(() => received.length > 0);
+    expect(received).toBe("Inspect this level");
+    setup.renderer.destroy();
+  });
+
   test("renders project status and a complete high-risk approval preview", async () => {
     const approvals = new ApprovalCoordinator();
     const response = approvals.requestApproval({

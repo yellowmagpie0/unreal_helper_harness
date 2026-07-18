@@ -181,7 +181,16 @@ export function HarnessTui(props: HarnessTuiProps) {
         </box>
       )}</Show>
       <box title=" Prompt " border style={{ height: 5, borderColor: pending() ? "#f5c16c" : "#596579", paddingX: 1 }}>
-        <textarea ref={(value) => { inputRef = value; }} focused={!busy() || Boolean(pending())} placeholder={pending() ? "Approval response" : "Ask about the project…"} onSubmit={submit} />
+        <textarea
+          ref={(value) => { inputRef = value; }}
+          focused={!busy() || Boolean(pending())}
+          placeholder={pending() ? "Approval response" : "Ask about the project…"}
+          keyBindings={[
+            { name: "return", ctrl: true, action: "submit" },
+            { name: "kpenter", ctrl: true, action: "submit" },
+          ]}
+          onSubmit={submit}
+        />
       </box>
       <text fg="#7f8997">Ctrl+Enter send · Ctrl+C cancel/quit · /new /resume /model /tools /instructions /skills /cost /clear /quit</text>
     </box>
