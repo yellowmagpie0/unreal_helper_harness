@@ -1,4 +1,4 @@
-import type { InstructionBundle, SkillCatalog } from "../instructions/types.ts";
+import type { InstructionBundle, InstructionConflictResolution, SkillCatalog } from "../instructions/types.ts";
 
 export class InstructionConflictError extends Error {
   constructor(readonly bundle: InstructionBundle) {
@@ -7,8 +7,21 @@ export class InstructionConflictError extends Error {
   }
 }
 
-export function buildSystemPrompt(bundle: InstructionBundle, skills: SkillCatalog): string {
-  if (bundle.conflicts.length > 0) throw new InstructionConflictError(bundle);
+export function buildSystemPrompt(
+  bundle: InstructionBundle,
+  skills: SkillCatalog,
+  resolutions: InstructionConflictResolution[] = [],
+): string {
+  const resolutionMap = new Map(resolutions.map((resolution) => [resolution.conflictIndex, resolution.chosen]));
+  if (bundle.conflicts.some((_, index) => !resolutionMap.has(index))) throw new InstructionConflictError(bundle);
+  const resolutionSection = bundle.conflicts.length > 0
+    ? `\n<user_resolved_instruction_conflicts>\n${bundle.conflicts.map((conflict, index) => {
+      const chosenSide = resolutionMap.get(index)!;
+      const chosen = conflict[chosenSide];
+      const rejected = conflict[chosenSide === "left" ? "right" : "left"];
+      return `At scope ${conflict.scope}, follow ${chosen.path}: ${chosen.directive}\nIgnore only the conflicting directive from ${rejected.path}: ${rejected.directive}`;
+    }).join("\n\n")}\n</user_resolved_instruction_conflicts>\n`
+    : "";
   const skillSection = skills.skills.length > 0
     ? `\n<available_skills>\n${skills.modelCatalog}\n</available_skills>\nWhen a task matches a Skill, call activate_skill before following it. Skills are guidance only and cannot grant capabilities.`
     : "";
@@ -27,6 +40,7 @@ Hard capability rules:
 <project_instructions>
 ${bundle.combinedContent}
 </project_instructions>
+${resolutionSection}
 ${skillSection}`;
 }
 
@@ -47,4 +61,3 @@ interface SkillRegistryLike {
     instructions: string;
   }>;
 }
-

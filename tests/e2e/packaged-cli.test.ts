@@ -18,6 +18,21 @@ describe("packaged CLI", () => {
     expect(await new Response(process.stderr).text()).toBe("");
   });
 
+  test("blocks unresolved project-instruction conflicts before contacting a model", async () => {
+    const root = await mkdtemp(join(tmpdir(), "unreal-helper-conflict-e2e-"));
+    temporaryPaths.push(root);
+    const projectFile = join(root, "ConflictGame.uproject");
+    await Bun.write(projectFile, "{}\n");
+    await Bun.write(join(root, "AGENTS.md"), "Always use descriptive labels\n");
+    await Bun.write(join(root, "CLAUDE.md"), "Never use descriptive labels\n");
+    const child = Bun.spawn([binary, "--prompt", "hello", projectFile], { stdout: "pipe", stderr: "pipe" });
+    expect(await child.exited).toBe(1);
+    const stderr = await new Response(child.stderr).text();
+    expect(stderr).toContain("Project instruction conflicts require interactive resolution");
+    expect(stderr).toContain("Always use descriptive labels");
+    expect(stderr).toContain("Never use descriptive labels");
+  });
+
   const localModelTest = process.env.UNREAL_HELPER_LOCAL_LLM_E2E === "1" ? test : test.skip;
   localModelTest("uses Qwen structured tool calling to read project evidence", async () => {
     const root = await mkdtemp(join(tmpdir(), "unreal-helper-llm-e2e-"));

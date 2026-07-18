@@ -41,6 +41,18 @@ describe("agent context", () => {
     expect(() => buildSystemPrompt(conflicting, catalog)).toThrow(InstructionConflictError);
   });
 
+  test("includes an explicit user resolution for equal-authority conflicts", () => {
+    const conflicting = structuredClone(bundle);
+    conflicting.conflicts.push({
+      scope: "/project",
+      left: { path: "/project/AGENTS.md", directive: "Always use X" },
+      right: { path: "/project/CLAUDE.md", directive: "Never use X" },
+    });
+    const prompt = buildSystemPrompt(conflicting, catalog, [{ conflictIndex: 0, chosen: "right" }]);
+    expect(prompt).toContain("follow /project/CLAUDE.md: Never use X");
+    expect(prompt).toContain("Ignore only the conflicting directive from /project/AGENTS.md");
+  });
+
   test("expands explicit Skill mentions before the user request", async () => {
     const expanded = await expandExplicitSkills("Please $lighting review this", {
       async activate() {

@@ -15,6 +15,9 @@ import { ConsoleApprovalProvider } from "./tui/console-approval.ts";
 import { runTui } from "./tui/run.tsx";
 import { APP_NAME, APP_VERSION } from "./version.ts";
 import type { ModelEvent } from "./providers/types.ts";
+import { InstructionConflictError } from "./agent/prompt.ts";
+import type { InstructionConflictResolution } from "./instructions/types.ts";
+import { createInterface } from "node:readline/promises";
 
 interface CommonOptions {
   profile: "local" | "cloud";
@@ -46,7 +49,7 @@ export function createProgram(): Command {
       const events = new ModelEventBus();
       if (options.prompt !== undefined) {
         const observed: ModelEvent[] = [];
-        const manager = await HarnessManager.create({
+        const manager = await createManagerResolvingConflicts({
           selection,
           config,
           profile: options.profile,
@@ -89,7 +92,7 @@ export function createProgram(): Command {
         throw new Error("The full-screen TUI requires a terminal; use --prompt for non-interactive operation");
       }
       const approvals = new ApprovalCoordinator();
-      const manager = await HarnessManager.create({
+      const manager = await createManagerResolvingConflicts({
         selection,
         config,
         profile: options.profile,
@@ -150,6 +153,41 @@ export function createProgram(): Command {
     });
 
   return program;
+}
+
+type ManagerCreateOptions = Parameters<typeof HarnessManager.create>[0];
+
+async function createManagerResolvingConflicts(options: ManagerCreateOptions): Promise<HarnessManager> {
+  try {
+    return await HarnessManager.create(options);
+  } catch (error) {
+    if (!(error instanceof InstructionConflictError)) throw error;
+    const detail = error.bundle.conflicts.map((conflict, index) =>
+      `${index + 1}. ${conflict.left.path}: ${conflict.left.directive}\n   ${conflict.right.path}: ${conflict.right.directive}`,
+    ).join("\n");
+    if (!process.stdin.isTTY || !process.stderr.isTTY) {
+      throw new Error(`Project instruction conflicts require interactive resolution:\n${detail}`);
+    }
+    const input = createInterface({ input: process.stdin, output: process.stderr });
+    const resolutions: InstructionConflictResolution[] = [];
+    try {
+      process.stderr.write(`\nProject instruction conflicts must be resolved before the model can run.\n${detail}\n`);
+      for (const [index, conflict] of error.bundle.conflicts.entries()) {
+        while (true) {
+          process.stderr.write(`\nConflict ${index + 1}\n[left]  ${conflict.left.path}: ${conflict.left.directive}\n[right] ${conflict.right.path}: ${conflict.right.directive}\n`);
+          const chosen = (await input.question("Choose left or right: ")).trim().toLocaleLowerCase();
+          if (chosen === "left" || chosen === "right") {
+            resolutions.push({ conflictIndex: index, chosen });
+            break;
+          }
+          process.stderr.write("Please type left or right.\n");
+        }
+      }
+    } finally {
+      input.close();
+    }
+    return HarnessManager.create({ ...options, instructionConflictResolutions: resolutions });
+  }
 }
 
 async function readSecret(prompt: string): Promise<string> {

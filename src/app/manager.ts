@@ -3,6 +3,7 @@ import type { CredentialStore } from "../credentials/store.ts";
 import type { ApprovalProvider } from "../policy/types.ts";
 import type { ProjectSelection } from "./project.ts";
 import type { ModelEventBus } from "./events.ts";
+import type { InstructionConflictResolution } from "../instructions/types.ts";
 import { UnrealHelperHarness } from "./harness.ts";
 
 export interface HarnessManagerOptions {
@@ -13,6 +14,7 @@ export interface HarnessManagerOptions {
   events: ModelEventBus;
   credentials?: CredentialStore;
   acknowledgeStalePricing?: boolean;
+  instructionConflictResolutions?: InstructionConflictResolution[];
 }
 
 export class HarnessManager {
@@ -50,7 +52,7 @@ export class HarnessManager {
       onEvent: options.events.emit,
       ...(options.credentials ? { credentials: options.credentials } : {}),
       ...(options.acknowledgeStalePricing !== undefined ? { acknowledgeStalePricing: options.acknowledgeStalePricing } : {}),
+      ...(options.instructionConflictResolutions ? { instructionConflictResolutions: options.instructionConflictResolutions } : {}),
     });
   }
 }
-

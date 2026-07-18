@@ -22,6 +22,11 @@ export interface InstructionBundle {
   combinedContent: string;
 }
 
+export interface InstructionConflictResolution {
+  conflictIndex: number;
+  chosen: "left" | "right";
+}
+
 export type SkillCompatibility = "compatible" | "partially-compatible" | "guidance-only";
 
 export interface ProjectSkill {
@@ -50,4 +55,3 @@ export interface ActivatedSkill {
   sha256: string;
   capabilityNotice: string;
 }
-

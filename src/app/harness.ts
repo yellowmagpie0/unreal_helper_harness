@@ -11,7 +11,7 @@ import { EnvironmentCredentialStore, KeyringCredentialStore } from "../credentia
 import { ReadOnlyFsService } from "../fs/service.ts";
 import { InstructionLoader } from "../instructions/loader.ts";
 import { SkillRegistry } from "../instructions/skills.ts";
-import type { InstructionBundle, SkillCatalog } from "../instructions/types.ts";
+import type { InstructionBundle, InstructionConflictResolution, SkillCatalog } from "../instructions/types.ts";
 import { UnrealMcpClient } from "../mcp/client.ts";
 import { UnrealToolGateway } from "../mcp/unreal.ts";
 import { UnrealPolicyEngine } from "../policy/engine.ts";
@@ -34,6 +34,7 @@ export interface HarnessOptions {
   onEvent?: (event: ModelEvent) => void;
   stateDatabasePath?: string;
   acknowledgeStalePricing?: boolean;
+  instructionConflictResolutions?: InstructionConflictResolution[];
 }
 
 export class UnrealHelperHarness {
@@ -88,7 +89,7 @@ export class UnrealHelperHarness {
     const instructions = await instructionLoader.load(options.selection.projectDirectory);
     const registry = new SkillRegistry(options.selection.projectRoot, fs, options.config.infrastructure);
     const skills = await registry.discover(options.selection.projectDirectory);
-    const prompt = buildSystemPrompt(instructions, skills);
+    const prompt = buildSystemPrompt(instructions, skills, options.instructionConflictResolutions);
     const appPaths = resolveAppPaths();
     const databasePath = options.stateDatabasePath ?? join(appPaths.stateDir, "sessions.db");
     const store = await SessionStore.open(databasePath);
