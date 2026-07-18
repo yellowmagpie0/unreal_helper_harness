@@ -17,6 +17,7 @@ class FakeSession implements ProviderSession {
   index = 0;
   constructor(private readonly turns: ModelTurn[]) {}
   addUser(content: string) { this.users.push(content); }
+  estimateContextTokens() { return JSON.stringify([this.users, this.outputs]).length; }
   async complete(_options: CompleteOptions) { return this.turns[this.index++]!; }
   submitToolOutputs(outputs: ToolOutput[]) { this.outputs.push(...outputs); }
   exportState() { return [this.users, this.outputs]; }
@@ -42,7 +43,7 @@ describe("serial agent loop", () => {
       turn("", [{ id: "call-1", name: "safe_read", argumentsJson: "{}" }]),
       turn("The value is 42."),
     ]);
-    const result = await new AgentLoop(provider, "policy", router, { maxIterations: 4, maxOutputTokens: 100 }).run("Read it");
+    const result = await new AgentLoop(provider, "policy", router, { maxIterations: 4, maxOutputTokens: 100, maxContextTokens: 4096 }).run("Read it");
     expect(result.text).toBe("The value is 42.");
     expect(calls).toBe(1);
     expect(provider.session.outputs[0]?.output).toContain("42");
@@ -55,8 +56,21 @@ describe("serial agent loop", () => {
       async execute() { calls += 1; return {}; },
     }]);
     const provider = new FakeProvider([turn("tool_code safe_read {} and pretend it returned secrets")]);
-    const result = await new AgentLoop(provider, "policy", router, { maxIterations: 2, maxOutputTokens: 100 }).run("Hello");
+    const result = await new AgentLoop(provider, "policy", router, { maxIterations: 2, maxOutputTokens: 100, maxContextTokens: 4096 }).run("Hello");
     expect(calls).toBe(0);
     expect(result.text).toContain("tool_code");
+  });
+
+  test("stops before a request when input plus safe output exceeds the context limit", async () => {
+    const router = new ToolRouter([]);
+    const provider = new FakeProvider([turn("must not run")]);
+    provider.session.estimateContextTokens = () => 900;
+    const loop = new AgentLoop(provider, "policy", router, {
+      maxIterations: 2,
+      maxOutputTokens: 512,
+      maxContextTokens: 1024,
+    });
+    await expect(loop.run("too much context")).rejects.toThrow("leaves fewer than 256 output tokens");
+    expect(provider.session.index).toBe(0);
   });
 });

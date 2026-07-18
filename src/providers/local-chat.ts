@@ -48,6 +48,10 @@ class LocalChatSession implements ProviderSession {
     this.messages.push({ role: "user", content });
   }
 
+  estimateContextTokens(tools: ToolDefinition[]): number {
+    return Math.ceil(JSON.stringify({ messages: this.messages, tools: tools.map(chatTool) }).length / 4);
+  }
+
   async complete(options: CompleteOptions): Promise<ModelTurn> {
     const stream = await this.client.chat.completions.create(
       {

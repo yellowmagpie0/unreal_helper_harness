@@ -47,6 +47,7 @@ export interface CompleteOptions {
 export interface ProviderSession {
   readonly providerName: string;
   addUser(content: string): void;
+  estimateContextTokens(tools: ToolDefinition[]): number;
   complete(options: CompleteOptions): Promise<ModelTurn>;
   submitToolOutputs(outputs: ToolOutput[]): void;
   exportState(): unknown[];

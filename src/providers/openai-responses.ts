@@ -46,6 +46,10 @@ class ResponsesSession implements ProviderSession {
     this.input.push({ role: "user", content });
   }
 
+  estimateContextTokens(tools: ToolDefinition[]): number {
+    return Math.ceil(JSON.stringify({ instructions: this.instructions, input: this.input, tools: tools.map(responseTool) }).length / 4);
+  }
+
   async complete(options: CompleteOptions): Promise<ModelTurn> {
     const stream = this.client.responses.stream(
       {

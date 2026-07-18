@@ -116,6 +116,7 @@ export class UnrealHelperHarness {
     const loop = new AgentLoop(provider, prompt, router, {
       maxIterations: options.config.agent.maxIterations,
       maxOutputTokens: options.config.agent.maxOutputTokens,
+      maxContextTokens: options.config.agent.maxContextTokens,
       budget,
       ...(options.onEvent ? { onEvent: options.onEvent } : {}),
     });
@@ -197,6 +198,7 @@ export class UnrealHelperHarness {
     return new AgentLoop(this.provider, this.prompt, this.router, {
       maxIterations: this.options.config.agent.maxIterations,
       maxOutputTokens: this.options.config.agent.maxOutputTokens,
+      maxContextTokens: this.options.config.agent.maxContextTokens,
       budget: this.budget,
       ...(this.options.onEvent ? { onEvent: this.options.onEvent } : {}),
     }, state);
