@@ -34,6 +34,8 @@ llama-server \
 
 The server must remain loopback-only. Do not enable llama.cpp built-in filesystem, shell, or agent tools; the harness supplies its own smaller policy-controlled tool set.
 
+For a server started with `--ctx-size 8192`, set `agent.maxContextTokens` to `8192` in an owner config or the restricted project config. The harness uses a deliberately conservative byte-based upper estimate, so projects with large instruction catalogs may need a larger llama.cpp context or smaller instruction/catalog bounds.
+
 Validate the setup with:
 
 ```bash

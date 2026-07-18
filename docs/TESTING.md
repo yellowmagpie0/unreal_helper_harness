@@ -14,10 +14,35 @@ bun run test:functional
 bun run test:e2e
 bun run test:coverage
 bun run build
+bun run package:release
 ```
+
+`bun run check` runs type checking plus all tests. CI installs native packages for all target OS/CPU combinations, runs unit and functional suites, runs packaged E2E tests, cross-compiles Linux ELF and Windows PE executables, checks the Linux binary, and publishes a SHA-256 manifest with release artifacts. A Windows job smoke-tests the Windows executable.
 
 Tests requiring external services skip with an explicit reason unless their opt-in environment flag is set. `UNREAL_HELPER_LOCAL_LLM_E2E=1` enables local-model tests and `UNREAL_HELPER_REAL_UE_E2E=1` enables live Unreal MCP tests. There is intentionally no live-cloud test flag.
 
 The live Unreal test first audits every available approved nested toolset against the exact UE 5.8 manifest, then routes `SceneTools.get_current_level` through the same policy executor used by the application. Run it only with a disposable editor session or a safely saved project open; the exercised call is read-only.
 
 The exact model, checksum, server flags, and opt-in command are in [LOCAL_MODEL.md](LOCAL_MODEL.md). A passing local-model E2E run must contain an API-level structured `fs_read` call; tool-shaped prose never satisfies the assertion.
+
+## Unreal policy source audit
+
+Point `UNREAL_ENGINE_ROOT` at the engine root containing `Engine/Plugins` and run:
+
+```bash
+UNREAL_ENGINE_ROOT=/absolute/path/to/UnrealEngine bun run audit:ue-policy
+```
+
+The audit extracts Epic MCP Python decorators and C++ `AICallable` declarations and compares exact nested identities with the compiled policy. Deliberately denied tools are reported as denied; unclassified source additions or missing approved entries fail the command.
+
+## Release verification
+
+```bash
+bun install --frozen-lockfile --os='*' --cpu='*'
+bun run package:release
+cd dist
+sha256sum -c SHA256SUMS-all.txt
+./unreal-helper-linux-x64 --version
+```
+
+`dist/` is ignored by Git. Tagged `v*` builds attach both standalone binaries and the checksum manifest to a GitHub release.
