@@ -51,9 +51,9 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
         name: "fs_read",
         description: "Read bounded, redacted text from an approved project file. Binary assets and secrets are denied.",
         parameters: strictObject({
-          path: { type: "string" },
-          offset: { type: ["integer", "null"], minimum: 0 },
-          length: { type: ["integer", "null"], minimum: 1 },
+          path: { type: "string", description: "Project-relative or approved absolute text-file path" },
+          offset: { type: ["integer", "null"], minimum: 0, description: "Character offset; use 0 to start at the beginning" },
+          length: { type: ["integer", "null"], minimum: 1, description: "Characters to read; use null to read the remainder of the file" },
         }, ["path", "offset", "length"]),
       },
       validate: validator(z.object({ path: z.string().min(1), offset: z.number().int().nonnegative().nullable(), length: z.number().int().positive().nullable() })),
@@ -159,4 +159,3 @@ export function createUnrealTools(executor: UnrealPolicyExecutor): RoutedTool[] 
     },
   ];
 }
-

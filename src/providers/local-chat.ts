@@ -56,6 +56,8 @@ class LocalChatSession implements ProviderSession {
         tools: options.tools.map(chatTool),
         tool_choice: "auto",
         parallel_tool_calls: false,
+        temperature: 0,
+        top_p: 1,
         max_completion_tokens: options.maxOutputTokens,
         stream: true,
         stream_options: { include_usage: true },

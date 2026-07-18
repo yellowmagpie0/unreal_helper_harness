@@ -12,7 +12,7 @@
     "test": "bun test --preload @opentui/solid/preload --timeout 30000",
     "test:unit": "bun test --preload @opentui/solid/preload tests/unit --timeout 30000",
     "test:functional": "bun test --preload @opentui/solid/preload tests/functional --timeout 30000",
-    "test:e2e": "bun test --preload @opentui/solid/preload tests/e2e --timeout 120000",
+    "test:e2e": "bun run build:linux && bun test --preload @opentui/solid/preload tests/e2e --timeout 180000",
     "test:coverage": "bun test --preload @opentui/solid/preload --coverage --timeout 30000",
     "build:linux": "bun run scripts/build.ts linux",
     "build:windows": "bun run scripts/build.ts windows",

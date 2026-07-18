@@ -18,3 +18,4 @@ bun run build
 
 Tests requiring external services skip with an explicit reason unless their opt-in environment flag is set. `UNREAL_HELPER_LOCAL_LLM_E2E=1` enables local-model tests and `UNREAL_HELPER_REAL_UE_E2E=1` enables live Unreal MCP tests. There is intentionally no live-cloud test flag.
 
+The exact model, checksum, server flags, and opt-in command are in [LOCAL_MODEL.md](LOCAL_MODEL.md). A passing local-model E2E run must contain an API-level structured `fs_read` call; tool-shaped prose never satisfies the assertion.

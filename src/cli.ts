@@ -14,11 +14,13 @@ import { ManagerTuiBackend } from "./tui/backend.ts";
 import { ConsoleApprovalProvider } from "./tui/console-approval.ts";
 import { runTui } from "./tui/run.tsx";
 import { APP_NAME, APP_VERSION } from "./version.ts";
+import type { ModelEvent } from "./providers/types.ts";
 
 interface CommonOptions {
   profile: "local" | "cloud";
   config?: string;
   acknowledgeStalePricing?: boolean;
+  json?: boolean;
 }
 
 async function effectiveProjectConfig(project: string, explicit?: string) {
@@ -37,11 +39,13 @@ export function createProgram(): Command {
     .addOption(new Option("--profile <profile>", "Provider profile").choices(["local", "cloud"]).default("local"))
     .option("--config <path>", "Additional JSON configuration file")
     .option("--prompt <text>", "Run one prompt without the full-screen TUI")
+    .option("--json", "Emit one machine-readable result for --prompt", false)
     .option("--acknowledge-stale-pricing", "Allow cloud use with a price table older than its configured maximum", false)
     .action(async (project: string, options: CommonOptions & { prompt?: string }) => {
       const { selection, config } = await effectiveProjectConfig(project, options.config);
       const events = new ModelEventBus();
       if (options.prompt !== undefined) {
+        const observed: ModelEvent[] = [];
         const manager = await HarnessManager.create({
           selection,
           config,
@@ -52,21 +56,35 @@ export function createProgram(): Command {
         });
         let streamed = false;
         const unsubscribe = events.subscribe((event) => {
-          if (event.type === "text_delta") {
+          observed.push(event);
+          if (!options.json && event.type === "text_delta") {
             streamed = true;
             process.stdout.write(event.delta);
           }
         });
         try {
           const result = await manager.harness.ask(options.prompt);
-          if (!streamed) process.stdout.write(result.text);
-          process.stdout.write("\n");
+          if (options.json) {
+            process.stdout.write(`${JSON.stringify({
+              version: 1,
+              sessionId: manager.harness.session.id,
+              profile: manager.harness.profile,
+              text: result.text,
+              iterations: result.iterations,
+              usage: result.usage,
+              toolCalls: observed.filter((event) => event.type === "tool_call").map((event) => event.call),
+            })}\n`);
+          } else {
+            if (!streamed) process.stdout.write(result.text);
+            process.stdout.write("\n");
+          }
         } finally {
           unsubscribe();
           manager.close();
         }
         return;
       }
+      if (options.json) throw new Error("--json requires --prompt");
       if (!process.stdin.isTTY || !process.stdout.isTTY) {
         throw new Error("The full-screen TUI requires a terminal; use --prompt for non-interactive operation");
       }

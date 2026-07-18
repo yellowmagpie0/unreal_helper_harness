@@ -14,4 +14,4 @@ This file records implementation assumptions made without interrupting the user 
 10. Collaborators are not assumed to be malicious local administrators. OS-level tampering with binaries or local usage databases is outside the threat model; provider-side quotas remain authoritative.
 11. Raw Epic programmatic Python is intentionally available only behind typed high-risk confirmation. It weakens per-tool isolation because a script can invoke registered Unreal tools internally.
 12. The harness may write its own per-user application state and may ask Unreal Editor to save approved content. It never directly writes project files.
-
+13. The local compatibility model is general Qwen2.5-7B-Instruct Q4_K_M. Qwen2.5-Coder-7B-Instruct Q4_K_M was evaluated first but repeatedly returned Markdown or XML-like tool prose instead of API `tool_calls`; accepting or parsing that prose would violate the structured-call security boundary.
