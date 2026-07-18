@@ -7,7 +7,7 @@
     "unreal-helper": "src/cli.ts"
   },
   "scripts": {
-    "start": "bun --preload @opentui/solid/preload run src/cli.ts",
+    "start": "bun run --preload @opentui/solid/preload src/cli.ts",
     "typecheck": "tsc --noEmit",
     "test": "bun test --preload @opentui/solid/preload --timeout 30000",
     "test:unit": "bun test --preload @opentui/solid/preload tests/unit --timeout 30000",
@@ -21,6 +21,7 @@
     "package:windows": "bun run build:windows && bun run scripts/package-release.ts windows",
     "package:release": "bun run build && bun run scripts/package-release.ts all",
     "audit:ue-policy": "bun run scripts/audit-ue-policy-source.ts",
+    "capture:presentations": "bun run --preload @opentui/solid/preload scripts/capture-presentations.tsx",
     "check": "bun run typecheck && bun run test"
   },
   "dependencies": {
