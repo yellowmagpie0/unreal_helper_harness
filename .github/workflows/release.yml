@@ -25,4 +25,6 @@ jobs:
           files: |
             dist/unreal-helper-linux-x64
             dist/unreal-helper-windows-x64.exe
+            dist/LICENSE
+            dist/THIRD_PARTY_NOTICES.md
             dist/SHA256SUMS-all.txt

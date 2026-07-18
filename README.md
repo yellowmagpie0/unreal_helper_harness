@@ -75,3 +75,7 @@ Documentation:
 - [Engineering backlog](TODO.md)
 - [Testing and releases](docs/TESTING.md)
 - [Recorded assumptions](docs/ASSUMPTIONS.md)
+
+## License
+
+The original material in this repository is available under the [MIT License](LICENSE), Copyright (c) 2026 yellowmagpie0. Third-party dependencies, Unreal Engine/Epic MCP, and separately obtained model weights remain under their respective terms; see [third-party notices](THIRD_PARTY_NOTICES.md).

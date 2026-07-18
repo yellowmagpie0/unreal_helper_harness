@@ -2,6 +2,7 @@
   "name": "unreal-helper",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "bin": {
     "unreal-helper": "src/cli.ts"

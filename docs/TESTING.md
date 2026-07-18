@@ -46,7 +46,7 @@ sha256sum -c SHA256SUMS-all.txt
 ./unreal-helper-linux-x64 --version
 ```
 
-`dist/` is ignored by Git. Tagged `v*` builds attach both standalone binaries and the checksum manifest to a GitHub release.
+`dist/` is ignored by Git. Tagged `v*` builds attach both standalone binaries, the project license, third-party notices, and the checksum manifest to a GitHub release. The checksum manifest covers the legal files as well as the executables.
 
 ## Visual tutorial captures
 
