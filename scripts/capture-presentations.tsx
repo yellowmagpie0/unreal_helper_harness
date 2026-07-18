@@ -76,6 +76,56 @@ function demoBackend(events: ModelEventBus): TuiBackend {
   };
 }
 
+function blueprintDebugBackend(events: ModelEventBus): TuiBackend {
+  const base = demoBackend(events);
+  return {
+    ...base,
+    projectFile: "/workspace/Studio/Game/DemoGame/DemoGame.uproject",
+    instructions: {
+      documents: [
+        { path: "/workspace/Studio/AGENTS.md", scope: "/workspace/Studio", kind: "agents", content: "Diagnose before proposing fixes.", sha256: "139b1c274091a3d2" },
+        { path: "/workspace/Studio/CLAUDE.md", scope: "/workspace/Studio", kind: "claude", content: "Separate evidence from inference.", sha256: "849a8ef52db677c1" },
+        { path: "/workspace/Studio/docs/BlueprintDebugging.md", scope: "/workspace/Studio", kind: "import", content: "Inspect event chains and pin defaults.", sha256: "5c0a93dc4e2b914f", importedBy: "/workspace/Studio/CLAUDE.md" },
+        { path: "/workspace/Studio/Game/AGENTS.override.md", scope: "/workspace/Studio/Game", kind: "agents", content: "Debug requests are report-only.", sha256: "20fabc07ca0c381e" },
+        { path: "/workspace/Studio/Game/DemoGame/AGENTS.md", scope: "/workspace/Studio/Game/DemoGame", kind: "agents", content: "Door Blueprints use OccupantCount.", sha256: "6b0dc763e98af31c" },
+        { path: "/workspace/Studio/Game/DemoGame/.claude/CLAUDE.md", scope: "/workspace/Studio/Game/DemoGame", kind: "claude", content: "Name Blueprint graphs and nodes.", sha256: "f85dc105bc551a72" },
+      ],
+      conflicts: [],
+      diagnostics: ["Detected but did not load /workspace/Studio/Game/DemoGame/CLAUDE.local.md"],
+      combinedContent: "Diagnose before proposing fixes. Separate evidence from inference. Inspect event chains and pin defaults. Debug requests are report-only. Door Blueprints use OccupantCount. Name Blueprint graphs and nodes.",
+    },
+    skills: {
+      skills: [{
+        id: "agents:blueprint-debug",
+        name: "blueprint-debug",
+        description: "Trace Blueprint event chains and distinguish evidence from hypotheses.",
+        path: "/workspace/Studio/Game/DemoGame/.agents/skills/blueprint-debug/SKILL.md",
+        root: "/workspace/Studio/Game/DemoGame/.agents/skills/blueprint-debug",
+        source: "agents",
+        compatibility: "compatible",
+      }],
+      modelCatalog: "- agents:blueprint-debug [compatible]: Trace Blueprint event chains and distinguish evidence from hypotheses.",
+      omitted: 0,
+      diagnostics: [],
+    },
+    async ask() {
+      const blueprintToolset = "editor_toolset.toolsets.blueprint.BlueprintTools";
+      events.emit({ type: "tool_call", call: { id: "bp-1", name: "unreal_query", argumentsJson: '{"toolset":"editor_toolset.toolsets.asset.AssetTools","tool":"load_asset","arguments":{"asset_path":"/Game/Blueprints/BP_AutoDoor"}}' } });
+      events.emit({ type: "tool_call", call: { id: "bp-2", name: "unreal_query", argumentsJson: JSON.stringify({ toolset: blueprintToolset, tool: "list_graphs", arguments: { blueprint: "/Game/Blueprints/BP_AutoDoor" } }) } });
+      events.emit({ type: "tool_call", call: { id: "bp-3", name: "unreal_query", argumentsJson: JSON.stringify({ toolset: blueprintToolset, tool: "get_graph", arguments: { blueprint: "/Game/Blueprints/BP_AutoDoor", graph_name: "EventGraph" } }) } });
+      events.emit({ type: "tool_call", call: { id: "bp-4", name: "unreal_query", argumentsJson: JSON.stringify({ toolset: blueprintToolset, tool: "read_graph_dsl", arguments: { graph: "BP_AutoDoor:EventGraph" } }) } });
+      const answer = "Root cause found in BP_AutoDoor → EventGraph.\n\nAfter OnComponentEndOverlap decrements OccupantCount, CloseDoor is wired to the TRUE output of OccupantCount > 0. When the last actor leaves, the count is 0, so that path never runs.\n\nExpected: close when OccupantCount == 0. No changes made.";
+      events.emit({ type: "text_delta", delta: answer });
+      return {
+        text: answer,
+        iterations: 5,
+        usage: { inputTokens: 5_412, cachedInputTokens: 2_180, cacheWriteTokens: 0, outputTokens: 214, reasoningTokens: 0 },
+        state: [],
+      };
+    },
+  };
+}
+
 function escapeXml(value: string): string {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
@@ -196,6 +246,56 @@ async function captureApproval(): Promise<void> {
   setup.renderer.destroy();
 }
 
+async function captureBlueprintInstructions(): Promise<void> {
+  const events = new ModelEventBus();
+  const setup = await testRender(() => <HarnessTui backend={blueprintDebugBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight, otherModifiersMode: true });
+  await setup.flush();
+  await setup.mockInput.typeText("/instructions");
+  setup.mockInput.pressEnter({ ctrl: true });
+  await setup.waitForFrame((frame) => frame.includes("BlueprintDebugging.md"));
+  await writePng("tui-blueprint-instructions", setup.captureSpans(), "Unreal Helper — assembled project instructions");
+  setup.renderer.destroy();
+}
+
+async function captureBlueprintDebug(): Promise<void> {
+  const events = new ModelEventBus();
+  const setup = await testRender(() => <HarnessTui backend={blueprintDebugBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight, otherModifiersMode: true });
+  await setup.flush();
+  await setup.mockInput.typeText("Use $blueprint-debug. BP_AutoDoor opens, but stays open when the last player leaves. Diagnose only; do not modify.");
+  setup.mockInput.pressEnter({ ctrl: true });
+  await setup.waitForFrame((frame) => frame.includes("Expected: close when OccupantCount == 0"));
+  await writePng("tui-blueprint-debug", setup.captureSpans(), "Unreal Helper — Blueprint diagnosis");
+  setup.renderer.destroy();
+}
+
+async function captureBlueprintFixApproval(): Promise<void> {
+  const events = new ModelEventBus();
+  const approvals = new ApprovalCoordinator();
+  const blueprintToolset = "editor_toolset.toolsets.blueprint.BlueprintTools";
+  const response = approvals.requestApproval({
+    summary: "Rewire BP_AutoDoor to close when OccupantCount reaches zero",
+    risk: "mutate",
+    operations: [{
+      call: {
+        toolset: blueprintToolset,
+        tool: "write_graph_dsl",
+        arguments: { graph: "BP_AutoDoor:EventGraph", code: "(branch (= OccupantCount 0) (then CloseDoor))" },
+      },
+      verification: {
+        toolset: blueprintToolset,
+        tool: "read_graph_dsl",
+        arguments: { graph: "BP_AutoDoor:EventGraph" },
+      },
+    }],
+  });
+  const setup = await testRender(() => <HarnessTui backend={blueprintDebugBackend(events)} approvals={approvals} events={events} />, { width: terminalWidth, height: terminalHeight });
+  await setup.flush();
+  await writePng("tui-blueprint-fix-approval", setup.captureSpans(), "Unreal Helper — proposed Blueprint fix");
+  approvals.respond("");
+  await response;
+  setup.renderer.destroy();
+}
+
 await mkdir(outputDirectory, { recursive: true });
 await rm(temporaryDirectory, { recursive: true, force: true });
 await mkdir(temporaryDirectory, { recursive: true });
@@ -204,7 +304,10 @@ try {
   await captureConversation();
   await captureInfrastructure();
   await captureApproval();
-  process.stdout.write(`Captured 4 presentation screenshots in ${outputDirectory}\n`);
+  await captureBlueprintInstructions();
+  await captureBlueprintDebug();
+  await captureBlueprintFixApproval();
+  process.stdout.write(`Captured 7 presentation screenshots in ${outputDirectory}\n`);
 } finally {
   await rm(temporaryDirectory, { recursive: true, force: true });
 }
