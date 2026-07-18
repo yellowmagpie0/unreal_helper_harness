@@ -72,5 +72,6 @@ Documentation:
 - [Local Qwen setup](docs/LOCAL_MODEL.md)
 - [Security model](SECURITY.md)
 - [Architecture](docs/ARCHITECTURE.md)
+- [Engineering backlog](TODO.md)
 - [Testing and releases](docs/TESTING.md)
 - [Recorded assumptions](docs/ASSUMPTIONS.md)
