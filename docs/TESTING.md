@@ -56,4 +56,4 @@ The rich tutorials in `docs/presentations/` use screenshots generated from the p
 bun run capture:presentations
 ```
 
-The capture script renders OpenTUI color spans into browser-rasterized PNGs. Unit tests verify that both audience-specific HTML tutorials remain offline, link-complete, interactive, printable, accessible, substantial, and backed by four reproducible screenshots with minimum dimensions.
+The capture script renders OpenTUI color spans into browser-rasterized PNGs. Unit tests verify that all three audience/case-study HTML tutorials remain offline, link-complete, interactive, printable, accessible, substantial, and backed by seven reproducible screenshots with minimum dimensions.

@@ -20,3 +20,4 @@ This file records implementation assumptions made without interrupting the user 
 16. Session/audit state is allowed outside the project and may contain confidential prompts, operation arguments, and provider replay data. Collaborators' OS accounts and disks are assumed to protect it.
 17. Unreal changes have no automatic rollback. Source control, content backups, and the Editor's own transaction behavior are the recovery mechanisms for an approved operation.
 18. Tutorial screenshots use deterministic, fictional project data rendered by the production OpenTUI component. This keeps documentation reproducible and prevents a real project's content or paths from being published.
+19. The Blueprint debugging tutorial presents one illustrative, deterministic agent trace. A production model may choose a different valid sequence of read operations; tool schemas, policy admission, approval requirements, and project-context selection remain deterministic harness behavior.

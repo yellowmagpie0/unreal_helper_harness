@@ -65,7 +65,7 @@ bun run start -- doctor
 
 Documentation:
 
-- [Rich visual tutorials](docs/presentations/index.html) for content collaborators and project engineers
+- [Rich visual tutorials](docs/presentations/index.html) for content collaborators, project engineers, and an end-to-end Blueprint debugging case study
 - [User guide](docs/USAGE.md)
 - [Configuration](docs/CONFIGURATION.md)
 - [Project instructions and Skills](docs/AGENT_INFRASTRUCTURE.md)

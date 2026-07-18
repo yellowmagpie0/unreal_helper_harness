@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A concrete, behind-the-scenes trace of context assembly and the agentic loop while Unreal Helper diagnoses a Blueprint behavior bug.">
+  <title>Inside a Blueprint Debugging Session</title>
+  <link rel="stylesheet" href="assets/presentation.css">
+  <script src="assets/presentation.js" defer></script>
+</head>
+<body data-audience="blueprint-debug" data-deck-title="Inside a Blueprint Debugging Session">
+  <a class="skip-link" href="#main">Skip to presentation</a>
+  <header class="topbar">
+    <a class="brand" href="#incident" aria-label="Return to the first section">
+      <span class="brand-mark">BP</span>
+      <span class="brand-copy"><strong>Unreal Helper</strong><span>Blueprint debugging trace</span></span>
+    </a>
+    <nav class="top-actions" aria-label="Presentation controls">
+      <a class="audience-link" href="engineer-tutorial.html"><span>Architecture guide</span><b aria-hidden="true">→</b></a>
+      <button class="chip" type="button" data-action="mode" aria-pressed="false"><span aria-hidden="true">▣</span><span class="chip-label">Deck view</span></button>
+    </nav>
+  </header>
+  <div class="progress-track" aria-hidden="true"><div class="progress-bar"></div></div>
+  <nav class="section-rail" aria-label="Sections"></nav>
+
+  <main id="main">
+    <section class="slide hero" id="incident" data-title="The incident" data-kicker="01 · Concrete case study">
+      <div class="slide-inner hero-grid">
+        <div>
+          <div class="eyebrow">One bug · five model turns · zero hidden writes</div>
+          <h1>Inside a Blueprint<br><span class="accent-text">debugging session.</span></h1>
+          <p class="lead">A professional engineer’s trace of how project instructions become model context, how the model gathers Blueprint evidence through Unreal MCP, and where the harness—not the LLM—enforces the boundary.</p>
+          <div class="hero-actions">
+            <a class="primary-action" href="#contract">Follow the trace</a>
+            <a class="secondary-action" href="#context-manifest">Jump to included files</a>
+          </div>
+          <div class="tag-row">
+            <span class="tag">Fictional BP_AutoDoor</span>
+            <span class="tag">Diagnose only</span>
+            <span class="tag">Explicit Skill</span>
+            <span class="tag">Four Unreal reads</span>
+            <span class="tag">No project-file writes</span>
+          </div>
+        </div>
+        <div class="hero-orbit" aria-label="The model, harness, and Unreal Editor cooperate through controlled calls">
+          <div class="orbit-ring"></div>
+          <div class="orbit-ring secondary"></div>
+          <div class="orbit-core" aria-hidden="true">⇄</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="contract" data-title="Debugging contract" data-kicker="02 · Reproduction and scope">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">The request is an engineering contract</div>
+          <h2>Start with a symptom<br><span class="accent-text">and an action ceiling.</span></h2>
+          <div class="command"><code>Use $blueprint-debug. BP_AutoDoor opens, but stays open when the last player leaves. Diagnose only; do not modify.</code></div>
+          <div class="callout"><strong>Expected behavior</strong><p>The first overlapping player opens the door. The last departing player closes it.</p></div>
+          <div class="callout warn" style="margin-top:0.8rem"><strong>Observed behavior</strong><p>Opening works. The door remains open after the final <code class="inline">OnComponentEndOverlap</code>.</p></div>
+        </div>
+        <div class="glass-panel">
+          <h3>What must be true at the end</h3>
+          <div class="steps">
+            <div class="step"><span class="step-number">E</span><div><h3>Evidence</h3><p>Name the Blueprint, graph, event chain, comparison, and connection that were actually observed.</p></div></div>
+            <div class="step"><span class="step-number">I</span><div><h3>Inference</h3><p>Explain why that wiring produces the reported symptom, clearly separated from the observed graph data.</p></div></div>
+            <div class="step"><span class="step-number">B</span><div><h3>Boundary</h3><p>Perform reads only. A useful diagnosis does not implicitly authorize the proposed fix.</p></div></div>
+          </div>
+          <p class="speaker-note">The trace is deterministic documentation of one valid tool path. A production model can choose another valid read sequence; schemas and policy remain deterministic.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="actors" data-title="Three actors" data-kicker="03 · Mental model">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">LLM ≠ harness ≠ Editor</div><h2>Reasoning and authority<br><span class="accent-text">live in different places.</span></h2></div>
+          <p>The LLM selects the next useful observation. The harness decides whether that observation is expressible and allowed. Unreal Editor owns the live content.</p>
+        </div>
+        <div class="cards">
+          <article class="card"><span class="card-number">LLM</span><h3>Proposes</h3><p>Reads natural-language context, decides what evidence is missing, emits API-level structured calls, and synthesizes a diagnosis from returned facts.</p></article>
+          <article class="card"><span class="card-number">H</span><h3>Controls</h3><p>Assembles instructions, advertises schemas, reserves context/cost, validates JSON, enforces exact UE policy, records events, and runs calls serially.</p></article>
+          <article class="card"><span class="card-number">UE</span><h3>Observes or changes</h3><p>Epic’s Editor-side MCP resolves assets and graphs. It executes only the nested tool identity and arguments forwarded by the harness.</p></article>
+        </div>
+        <div class="flow">
+          <div class="flow-node">User symptom</div><span class="flow-arrow">→</span>
+          <div class="flow-node accent">LLM chooses next question</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Harness admits or denies</div><span class="flow-arrow">→</span>
+          <div class="flow-node">Editor returns evidence</div><span class="flow-arrow">↺</span>
+        </div>
+        <div class="callout danger"><strong>Text is not authority.</strong><p>AGENTS, CLAUDE, Skill text, user input, model prose, and MCP results can influence reasoning. None of them can register a shell, grant a filesystem write, or add an Unreal operation to the compiled allowlist.</p></div>
+      </div>
+    </section>
+
+    <section class="slide" id="project-boundary" data-title="Project boundary" data-kicker="04 · Before model creation">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">The selected .uproject is the anchor</div>
+          <h2>First resolve<br><span class="accent-text">where context may come from.</span></h2>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>Select exactly one project</h3><p><code class="inline">/workspace/Studio/Game/DemoGame/DemoGame.uproject</code></p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3>Find the nearest containing Git root</h3><p><code class="inline">/workspace/Studio</code> becomes the canonical project boundary.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Build the directory chain</h3><p>Only root → <code class="inline">Game</code> → <code class="inline">DemoGame</code> participates in scoped instruction selection.</p></div></div>
+            <div class="step"><span class="step-number">4</span><div><h3>Canonicalize every resource</h3><p>Imports and Skill resources must resolve inside this root and satisfy their byte/depth constraints.</p></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tree">/workspace/Studio/                 ← project root
+├─ .git/
+├─ AGENTS.md
+├─ CLAUDE.md
+├─ docs/BlueprintDebugging.md
+└─ Game/
+   ├─ AGENTS.override.md
+   └─ DemoGame/                     ← project directory
+      ├─ DemoGame.uproject
+      ├─ AGENTS.md
+      ├─ CLAUDE.local.md
+      ├─ .claude/CLAUDE.md
+      └─ .agents/skills/
+         └─ blueprint-debug/SKILL.md</div>
+          <div class="hero-actions">
+            <a class="secondary-action" href="../../src/app/project.ts">Project discovery source</a>
+            <a class="secondary-action" href="../../src/app/harness.ts">Harness assembly source</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="instruction-algorithm" data-title="Instruction selection" data-kicker="05 · Scoped context compiler">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Walk root to project directory</div><h2>Selection is deterministic.<br><span class="accent-text">Formats do not shadow each other.</span></h2></div>
+          <p>At each directory, one AGENTS-family document is selected. CLAUDE-family documents are independently loaded. Safe imports are expanded.</p>
+        </div>
+        <div class="two-column">
+          <div class="glass-panel">
+            <h3>Per-directory algorithm</h3>
+            <div class="tree">for directory in [root … projectDirectory]:
+  agents = firstExisting(
+    "AGENTS.override.md",
+    "AGENTS.md",
+    configuredFallbacks
+  )
+  include(agents)
+
+  includeIfPresent("CLAUDE.md")
+  includeIfPresent(".claude/CLAUDE.md")
+  expandSafeRelativeImports()
+
+detectDirectAlwaysNeverConflicts()
+requireResolutionBeforeModelCreation()</div>
+          </div>
+          <div class="risk-ladder">
+            <div class="risk-row read"><strong>Root</strong><span><code>AGENTS.md</code> + <code>CLAUDE.md</code> + its safe import.</span><em>included</em></div>
+            <div class="risk-row read"><strong>Game</strong><span><code>AGENTS.override.md</code> wins the AGENTS-family choice.</span><em>included</em></div>
+            <div class="risk-row read"><strong>DemoGame</strong><span><code>AGENTS.md</code> + <code>.claude/CLAUDE.md</code>.</span><em>included</em></div>
+            <div class="risk-row danger"><strong>Local</strong><span><code>CLAUDE.local.md</code> is detected but disabled by default.</span><em>excluded</em></div>
+          </div>
+        </div>
+        <div class="callout" style="margin-top:1rem"><strong>Equal project authority.</strong><p>AGENTS and CLAUDE are combined rather than ranked by brand. A same-scope direct conflict is surfaced for user resolution; unattended startup stops.</p></div>
+      </div>
+    </section>
+
+    <section class="slide" id="context-manifest" data-title="Included instruction files" data-kicker="06 · Exact manifest">
+      <div class="slide-inner two-column">
+        <figure class="screenshot">
+          <img src="assets/screenshots/tui-blueprint-instructions.png" width="1189" height="808" alt="Production TUI instructions command listing the six instruction documents selected for the fictional DemoGame project.">
+          <figcaption><span><code>/instructions</code> exposes source kind, canonical path, and content hash.</span><span>Click to enlarge</span></figcaption>
+        </figure>
+        <div>
+          <div class="eyebrow">Six included · one excluded · zero conflicts</div>
+          <h2>The exact context<br><span class="accent-text">for this incident.</span></h2>
+          <div class="risk-ladder">
+            <div class="risk-row read"><strong>agents</strong><span><code>/workspace/Studio/AGENTS.md</code></span><em>root</em></div>
+            <div class="risk-row read"><strong>claude</strong><span><code>/workspace/Studio/CLAUDE.md</code></span><em>root</em></div>
+            <div class="risk-row read"><strong>import</strong><span><code>/workspace/Studio/docs/BlueprintDebugging.md</code></span><em>from CLAUDE</em></div>
+            <div class="risk-row read"><strong>agents</strong><span><code>/workspace/Studio/Game/AGENTS.override.md</code></span><em>Game</em></div>
+            <div class="risk-row read"><strong>agents</strong><span><code>/workspace/Studio/Game/DemoGame/AGENTS.md</code></span><em>project</em></div>
+            <div class="risk-row read"><strong>claude</strong><span><code>/workspace/Studio/Game/DemoGame/.claude/CLAUDE.md</code></span><em>project</em></div>
+          </div>
+          <p class="speaker-note">Excluded: <code class="inline">/workspace/Studio/Game/DemoGame/CLAUDE.local.md</code>. The screenshot is rendered by the production OpenTUI component with deterministic fictional data.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="system-context" data-title="System context assembly" data-kicker="07 · Prompt compiler">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Context is compiled, not scraped</div><h2>Four layers enter<br><span class="accent-text">the system envelope.</span></h2></div>
+          <p>The harness constructs this once for the session. It does not preload all source files, every Blueprint, or full Skill bodies.</p>
+        </div>
+        <div class="flow">
+          <div class="flow-node accent">1 · Hard capability rules</div><span class="flow-arrow">+</span>
+          <div class="flow-node">2 · Applicable project instructions</div><span class="flow-arrow">+</span>
+          <div class="flow-node">3 · Conflict resolutions</div><span class="flow-arrow">+</span>
+          <div class="flow-node">4 · Bounded Skill catalog</div>
+        </div>
+        <div class="cards two">
+          <article class="card"><span class="card-number">1</span><h3>Harness rules</h3><p>Local filesystem is read-only. Use structured calls only. Unreal reads and mutations follow separate routes. Mutations need approval and verification.</p></article>
+          <article class="card"><span class="card-number">2</span><h3><code>&lt;project_instructions&gt;</code></h3><p>The six selected documents are concatenated with provenance. For this case: diagnose before fixing, separate evidence from inference, inspect event chains and pin defaults, and keep debug requests report-only.</p></article>
+          <article class="card"><span class="card-number">3</span><h3>Conflict resolutions</h3><p>Any explicit user choice is recorded here so the model sees the resolved directive. This example has no detected conflicts, so the section is empty.</p></article>
+          <article class="card"><span class="card-number">4</span><h3>Skill metadata only</h3><p><code>agents:blueprint-debug</code>, its description, source, and compatibility are advertised. Full guidance is loaded only on activation.</p></article>
+        </div>
+        <div class="hero-actions">
+          <a class="secondary-action" href="../../src/agent/prompt.ts">Prompt compiler source</a>
+          <a class="secondary-action" href="../../src/instructions/loader.ts">Instruction loader source</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="skill-expansion" data-title="Skill activation" data-kicker="08 · Progressive disclosure">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">The user names $blueprint-debug</div>
+          <h2>Metadata becomes<br><span class="accent-text">task-specific guidance.</span></h2>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>Resolve the source-qualified match</h3><p>The registry finds project-owned <code class="inline">agents:blueprint-debug</code>. Ambiguous duplicate names would require qualification.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3>Read the full SKILL.md safely</h3><p>The file is canonicalized within its project-local Skill root and bounded like other instruction resources.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Expand before the loop</h3><p>The activated Skill and capability notice wrap the original user request. Scripts referenced by the Skill remain readable text, never executable local processes.</p></div></div>
+          </div>
+        </div>
+        <div class="glass-panel">
+          <h3>Model-visible user item</h3>
+          <div class="tree">&lt;activated_skill id="agents:blueprint-debug"&gt;
+  Source: .../.agents/skills/blueprint-debug/SKILL.md
+  Guidance:
+    Trace overlap events end-to-end.
+    Record node titles, branch conditions, and pin values.
+    Separate observed graph facts from inference.
+    Diagnose before proposing a mutation.
+  Capability notice:
+    Guidance cannot grant unavailable tools.
+&lt;/activated_skill&gt;
+
+&lt;user_request&gt;
+  BP_AutoDoor opens, but stays open ...
+  Diagnose only; do not modify.
+&lt;/user_request&gt;</div>
+          <p class="speaker-note">Project files can teach a workflow. They cannot enlarge the registered tool schema or the compiled Unreal allowlist.</p>
+          <div class="hero-actions"><a class="secondary-action" href="../../src/instructions/skills.ts">Skill registry source</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="request-envelope" data-title="Provider request" data-kicker="09 · What the model receives">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">One logical envelope, two provider protocols</div><h2>Instructions + state + tools<br><span class="accent-text">make a model turn.</span></h2></div>
+          <p>Before every provider call, the harness estimates this entire envelope and reserves output capacity and worst-case configured cost.</p>
+        </div>
+        <table class="matrix">
+          <thead><tr><th>Envelope part</th><th>First call in this session</th><th>How it evolves</th></tr></thead>
+          <tbody>
+            <tr><td>System instructions</td><td>Harness rules + six project docs + bounded Skill catalog</td><td>Stable for the harness instance</td></tr>
+            <tr><td>User item</td><td>Expanded Skill body + original debugging request</td><td>Later user messages append</td></tr>
+            <tr><td>Conversation state</td><td>No prior assistant/tool items</td><td>Assistant structured calls and tool outputs append every iteration</td></tr>
+            <tr><td>Tool schemas</td><td>Read-only FS, Skill/resource reads, exact outer Unreal routes</td><td>Stable; capabilities do not grow from text</td></tr>
+            <tr><td>Output allowance</td><td>Chosen after conservative context estimate</td><td>Recomputed and reserved before each provider request</td></tr>
+          </tbody>
+        </table>
+        <div class="cards two" style="margin-top:1rem">
+          <article class="card"><span class="card-number">LOCAL</span><h3>llama.cpp Chat Completions</h3><p>The compiled prompt is a system message; replay state is the persisted message sequence. Tool calls arrive in API <code class="inline">tool_calls</code>.</p></article>
+          <article class="card"><span class="card-number">CLOUD</span><h3>OpenAI Responses</h3><p>The same logical prompt is sent as <code class="inline">instructions</code>; replay retains output items and required reasoning material with <code class="inline">store: false</code>.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="agent-loop" data-title="Agentic loop" data-kicker="10 · Control algorithm">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Agentic means iterative tool use</div>
+          <h2>The harness owns<br><span class="accent-text">the while loop.</span></h2>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>Begin and reserve</h3><p>Add input, estimate instructions + state + schemas, check context, reserve worst-case cost.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3>Ask the model</h3><p>Stream assistant text/reasoning events and collect only structured function calls.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Route calls serially</h3><p>Validate each schema, enforce local or nested Unreal policy, execute, sanitize images, and persist audit events.</p></div></div>
+            <div class="step"><span class="step-number">4</span><div><h3>Append results and repeat</h3><p>Submit structured outputs to the same provider session. The model now reasons over new evidence.</p></div></div>
+            <div class="step"><span class="step-number">5</span><div><h3>Terminate explicitly</h3><p>Stop on final assistant text, error, budget/context gate, denial, or iteration ceiling.</p></div></div>
+          </div>
+        </div>
+        <div>
+          <div class="tree">state = [expanded user request]
+
+while iteration &lt; ceiling:
+  reserve(estimate(system, state, tools))
+  response = provider.complete(system, state, tools)
+  record(response.usage)
+
+  if response.toolCalls is empty:
+    persist(response.text)
+    return response.text
+
+  for call of response.toolCalls:       # serial
+    result = router.execute(call)
+    state += [call, result]
+
+throw IterationLimitError</div>
+          <div class="callout warn" style="margin-top:1rem"><strong>No “magic autonomy.”</strong><p>The model does not run continuously and cannot call tools behind the harness. Every iteration is a new API request over explicit state.</p></div>
+          <div class="hero-actions"><a class="secondary-action" href="../../src/agent/loop.ts">Agent loop source</a></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="five-turns" data-title="Five-turn trace" data-kicker="11 · Evidence acquisition">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">A plausible minimal trace</div><h2>Ask only what<br><span class="accent-text">the next inference needs.</span></h2></div>
+          <p>Each result is appended before the next decision. The model does not receive the entire Content directory or a serialized universe of every Blueprint.</p>
+        </div>
+        <div class="risk-ladder">
+          <div class="risk-row read"><strong>Turn 1</strong><span><code>AssetTools.load_asset</code> → resolve <code>/Game/Blueprints/BP_AutoDoor</code> inside the Editor.</span><em>asset exists</em></div>
+          <div class="risk-row read"><strong>Turn 2</strong><span><code>BlueprintTools.list_graphs</code> → enumerate callable/event graphs.</span><em>EventGraph</em></div>
+          <div class="risk-row read"><strong>Turn 3</strong><span><code>BlueprintTools.get_graph</code> → obtain the EventGraph handle/summary.</span><em>graph selected</em></div>
+          <div class="risk-row read"><strong>Turn 4</strong><span><code>BlueprintTools.read_graph_dsl</code> → inspect events, nodes, branch conditions, and connections.</span><em>root cause evidence</em></div>
+          <div class="risk-row mutate"><strong>Turn 5</strong><span>No tool call. The assistant returns evidence, causal inference, expected condition, and “No changes made.”</span><em>final text</em></div>
+        </div>
+        <div class="stats">
+          <div class="stat"><strong>4</strong><span>structured reads</span></div>
+          <div class="stat"><strong>5</strong><span>model turns</span></div>
+          <div class="stat"><strong>0</strong><span>mutations</span></div>
+          <div class="stat"><strong>1</strong><span>auditable transcript</span></div>
+        </div>
+        <p class="speaker-note">The deterministic screenshot backend emits this trace for documentation. An actual model can combine or refine reads, subject to the same outer schemas, serial router, policy, and iteration limit.</p>
+      </div>
+    </section>
+
+    <section class="slide" id="policy-crossing" data-title="Tool-call boundary" data-kicker="12 · Structured call admission">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Turn 4 under a microscope</div>
+          <h2>A tool request crosses<br><span class="accent-text">four admission checks.</span></h2>
+          <div class="command"><code>{
+  "name": "unreal_query",
+  "arguments": {
+    "toolset": "editor_toolset.toolsets.blueprint.BlueprintTools",
+    "tool": "read_graph_dsl",
+    "arguments": { "graph": "BP_AutoDoor:EventGraph" }
+  }
+}</code></div>
+        </div>
+        <div class="steps">
+          <div class="step"><span class="step-number">1</span><div><h3>Provider protocol</h3><p>The call must arrive as an API function call. The same JSON in Markdown is inert prose.</p></div></div>
+          <div class="step"><span class="step-number">2</span><div><h3>Outer schema</h3><p><code class="inline">unreal_query</code> requires exactly <code class="inline">toolset</code>, <code class="inline">tool</code>, and object <code class="inline">arguments</code>.</p></div></div>
+          <div class="step"><span class="step-number">3</span><div><h3>Compiled nested identity</h3><p><code class="inline">BlueprintTools.read_graph_dsl</code> must exist in the UE 5.8 manifest and be classified read/ephemeral—not mutate or deny.</p></div></div>
+          <div class="step"><span class="step-number">4</span><div><h3>MCP gateway</h3><p>Only then does the gateway invoke Epic’s generic outer <code class="inline">call_tool</code> with this exact nested identity and arguments.</p></div></div>
+        </div>
+        <div class="hero-actions">
+          <a class="secondary-action" href="../../src/agent/router.ts">Router source</a>
+          <a class="secondary-action" href="../../src/policy/manifest.ts">UE policy manifest</a>
+          <a class="secondary-action" href="../../src/mcp/unreal.ts">MCP gateway source</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="evidence-state" data-title="Evidence becomes context" data-kicker="13 · State growth">
+      <div class="slide-inner">
+        <div class="section-heading">
+          <div><div class="eyebrow">Results are data, not new privileges</div><h2>The context grows<br><span class="accent-text">one observation at a time.</span></h2></div>
+          <p>By Turn 5 the model can connect the symptom to the graph because all four call/result pairs are in session state.</p>
+        </div>
+        <div class="flow">
+          <div class="flow-node">User + Skill</div><span class="flow-arrow">+</span>
+          <div class="flow-node">load_asset result</div><span class="flow-arrow">+</span>
+          <div class="flow-node">list_graphs result</div><span class="flow-arrow">+</span>
+          <div class="flow-node">get_graph result</div><span class="flow-arrow">+</span>
+          <div class="flow-node accent">graph DSL result</div>
+        </div>
+        <div class="two-column">
+          <div class="glass-panel">
+            <h3>Observed graph facts</h3>
+            <div class="tree">OnComponentEndOverlap
+  → decrement OccupantCount
+  → compare OccupantCount &gt; 0
+  → TRUE exec pin
+  → CloseDoor
+
+When the last actor leaves:
+  OccupantCount = 0
+  (0 &gt; 0) = false
+  TRUE path does not execute</div>
+          </div>
+          <div class="glass-panel">
+            <h3>Inference produced from those facts</h3>
+            <p class="lead">The close action is attached to the inverse of the terminal condition. The intended trigger is <code class="inline">OccupantCount == 0</code>, so the current true branch cannot close the door when the final overlap ends.</p>
+            <div class="callout"><strong>Epistemic hygiene</strong><p>The instruction set and Skill shape the analysis, but the causal claim is grounded in Editor-returned graph evidence—not in a guessed implementation.</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="diagnosis" data-title="The diagnosis" data-kicker="14 · Final assistant turn">
+      <div class="slide-inner two-column">
+        <figure class="screenshot">
+          <img src="assets/screenshots/tui-blueprint-debug.png" width="1189" height="808" alt="Production TUI transcript showing the Blueprint bug diagnosis and four exact structured Unreal query calls.">
+          <figcaption><span>The transcript keeps the final claim beside the calls that gathered its evidence.</span><span>Click to enlarge</span></figcaption>
+        </figure>
+        <div>
+          <div class="eyebrow">Termination condition: final text, no calls</div>
+          <h2>Specific enough to fix.<br><span class="accent-text">Still report-only.</span></h2>
+          <div class="callout"><strong>Root cause</strong><p>After <code class="inline">OnComponentEndOverlap</code> decrements <code class="inline">OccupantCount</code>, <code class="inline">CloseDoor</code> is wired to TRUE on <code class="inline">OccupantCount &gt; 0</code>.</p></div>
+          <div class="callout warn" style="margin-top:0.8rem"><strong>Behavioral consequence</strong><p>When the last player leaves, count becomes zero, the comparison is false, and the close path never runs.</p></div>
+          <div class="callout danger" style="margin-top:0.8rem"><strong>Scope result</strong><p>Expected condition: close when <code class="inline">OccupantCount == 0</code>. <strong>No changes made.</strong></p></div>
+          <p class="speaker-note">Usage and replay state are recorded after every provider response. The persisted session can be resumed only for the same project path and provider profile.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="fix-boundary" data-title="A fix is a new transaction" data-kicker="15 · Separate authorization">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">Diagnosis does not carry authority forward</div>
+          <h2>A later fix request<br><span class="accent-text">crosses a different route.</span></h2>
+          <div class="steps">
+            <div class="step"><span class="step-number">1</span><div><h3>New explicit request</h3><p>The user asks to apply the diagnosed correction. Prior “diagnose only” is not silently reinterpreted.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3><code>unreal_mutation</code>, not query</h3><p>The exact <code class="inline">write_graph_dsl</code> call is classified as a content mutation.</p></div></div>
+            <div class="step"><span class="step-number">3</span><div><h3>Exact preview and approval</h3><p>The TUI shows summary, risk, toolset, tool, and arguments. Only typed <code class="inline">yes</code> approves this ordinary mutation.</p></div></div>
+            <div class="step"><span class="step-number">4</span><div><h3>Execute then verify</h3><p>After the write, a separately allowlisted <code class="inline">read_graph_dsl</code> checks the actual graph. Errors stop the serial batch; there is no automatic rollback.</p></div></div>
+          </div>
+        </div>
+        <figure class="screenshot">
+          <img src="assets/screenshots/tui-blueprint-fix-approval.png" width="1189" height="808" alt="Production TUI approval panel previewing an illustrative BP_AutoDoor graph rewrite and its mutation risk.">
+          <figcaption><span>Illustrative operation preview; the user sees exact arguments before execution.</span><span>Click to enlarge</span></figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide" id="engineering-takeaways" data-title="Engineering takeaways" data-kicker="16 · What to retain">
+      <div class="slide-inner two-column">
+        <div>
+          <div class="eyebrow">A useful harness is an explicit control system</div>
+          <h2>Five ideas explain<br><span class="accent-text">the whole session.</span></h2>
+          <div class="checklist" aria-label="Blueprint debugging architecture checklist">
+            <label class="check-item"><input id="bp-check-context" type="checkbox"><span>Context is a scoped compilation of hard rules, applicable project docs, resolutions, and activated guidance—not a repository dump.</span></label>
+            <label class="check-item"><input id="bp-check-loop" type="checkbox"><span>The harness owns the loop; the LLM gets another turn only after structured results are appended.</span></label>
+            <label class="check-item"><input id="bp-check-policy" type="checkbox"><span>Tool schemas and the exact UE allowlist define authority. Instruction text never does.</span></label>
+            <label class="check-item"><input id="bp-check-evidence" type="checkbox"><span>Blueprint content is loaded on demand through Unreal reads, keeping claims close to observed graph state.</span></label>
+            <label class="check-item"><input id="bp-check-write" type="checkbox"><span>Diagnosis and mutation are separate transactions; approved writes include readback verification and audit data.</span></label>
+          </div>
+        </div>
+        <div class="glass-panel">
+          <h3>Reconstruct any future trace</h3>
+          <div class="code-map">
+            <div class="path">/instructions</div><div class="purpose">Which project documents and hashes entered the prompt?</div>
+            <div class="path">/skills</div><div class="purpose">Which workflows were cataloged and compatible?</div>
+            <div class="path">Transcript</div><div class="purpose">Which structured calls and evidence led to the claim?</div>
+            <div class="path">Approval log</div><div class="purpose">Which exact mutation did a human authorize?</div>
+            <div class="path">Verification</div><div class="purpose">What did the Editor report after the operation?</div>
+            <div class="path">Usage ledger</div><div class="purpose">Which provider turns and token costs were incurred?</div>
+          </div>
+          <div class="hero-actions">
+            <a class="primary-action" href="engineer-tutorial.html">Open full architecture guide</a>
+            <a class="secondary-action" href="../ARCHITECTURE.md">Read architecture docs</a>
+          </div>
+          <p class="speaker-note">All paths and Blueprint content in this presentation are fictional. The screens come from the production TUI component; the execution trace is illustrative and reproducible.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="deck-controls" aria-label="Deck navigation">
+    <button type="button" data-action="previous" aria-label="Previous slide">←</button>
+    <span class="deck-counter" aria-live="polite">01 / 16</span>
+    <button type="button" data-action="next" aria-label="Next slide">→</button>
+  </div>
+  <div class="lightbox" role="dialog" aria-modal="true" aria-label="Expanded screenshot" aria-hidden="true">
+    <button class="lightbox-close" type="button" aria-label="Close screenshot">×</button>
+    <img src="assets/screenshots/tui-blueprint-debug.png" alt="">
+  </div>
+</body>
+</html>

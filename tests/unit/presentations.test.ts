@@ -4,8 +4,16 @@ import { dirname, join, resolve } from "node:path";
 
 const repositoryRoot = resolve(import.meta.dir, "..", "..");
 const presentationRoot = join(repositoryRoot, "docs", "presentations");
-const pages = ["index.html", "user-tutorial.html", "engineer-tutorial.html"];
-const screenshots = ["tui-welcome.png", "tui-query-result.png", "tui-skills.png", "tui-approval.png"];
+const pages = ["index.html", "user-tutorial.html", "engineer-tutorial.html", "blueprint-debugging-tutorial.html"];
+const screenshots = [
+  "tui-welcome.png",
+  "tui-query-result.png",
+  "tui-skills.png",
+  "tui-approval.png",
+  "tui-blueprint-instructions.png",
+  "tui-blueprint-debug.png",
+  "tui-blueprint-fix-approval.png",
+];
 
 function sectionIds(source: string): string[] {
   return [...source.matchAll(/<section\b[^>]*\bid="([^"]+)"/gu)].map((match) => match[1]!);
@@ -24,15 +32,19 @@ function pngDimensions(buffer: Buffer): { width: number; height: number } {
 }
 
 describe("rich HTML presentations", () => {
-  test("ship distinct, substantial tutorials for collaborators and engineers", async () => {
+  test("ship distinct, substantial tutorials for collaborators, engineers, and a Blueprint case study", async () => {
     const user = await readFile(join(presentationRoot, "user-tutorial.html"), "utf8");
     const engineer = await readFile(join(presentationRoot, "engineer-tutorial.html"), "utf8");
+    const blueprint = await readFile(join(presentationRoot, "blueprint-debugging-tutorial.html"), "utf8");
     const userIds = sectionIds(user);
     const engineerIds = sectionIds(engineer);
+    const blueprintIds = sectionIds(blueprint);
     expect(userIds).toHaveLength(12);
     expect(engineerIds).toHaveLength(14);
+    expect(blueprintIds).toHaveLength(16);
     expect(new Set(userIds).size).toBe(userIds.length);
     expect(new Set(engineerIds).size).toBe(engineerIds.length);
+    expect(new Set(blueprintIds).size).toBe(blueprintIds.length);
     expect(user).toContain("Designer &amp; artist tutorial");
     expect(user).toContain("RUN PYTHON");
     expect(user).toContain("AGENTS.md");
@@ -41,6 +53,14 @@ describe("rich HTML presentations", () => {
     expect(engineer).toContain("300</strong><span>allowed identities");
     expect(engineer).toContain("10</strong><span>explicitly denied");
     expect(engineer).toContain("Extension workflow");
+    expect(blueprint).toContain("One bug · five model turns · zero hidden writes");
+    expect(blueprint).toContain("/workspace/Studio/Game/AGENTS.override.md");
+    expect(blueprint).toContain("/workspace/Studio/Game/DemoGame/.claude/CLAUDE.md");
+    expect(blueprint).toContain("CLAUDE.local.md");
+    expect(blueprint).toContain("Use $blueprint-debug");
+    expect(blueprint).toContain("BlueprintTools.read_graph_dsl");
+    expect(blueprint).toContain("OccupantCount == 0");
+    expect(blueprint).toContain("No changes made.");
   });
 
   test("all presentation links and assets resolve locally", async () => {
