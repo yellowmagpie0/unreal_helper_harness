@@ -27,7 +27,7 @@
     <section class="slide hero" id="incident" data-title="The incident" data-kicker="01 · Concrete case study">
       <div class="slide-inner hero-grid">
         <div>
-          <div class="eyebrow">One bug · five model turns · zero hidden writes</div>
+          <div class="eyebrow">One bug · two model turns · zero hidden writes</div>
           <h1>Inside a Blueprint<br><span class="accent-text">debugging session.</span></h1>
           <p class="lead">A professional engineer’s trace of how project instructions become model context, how the model gathers Blueprint evidence through Unreal MCP, and where the harness—not the LLM—enforces the boundary.</p>
           <div class="hero-actions">
@@ -38,7 +38,7 @@
             <span class="tag">Fictional BP_AutoDoor</span>
             <span class="tag">Diagnose only</span>
             <span class="tag">Explicit Skill</span>
-            <span class="tag">Four Unreal reads</span>
+            <span class="tag">Policy-checked Unreal reads</span>
             <span class="tag">No project-file writes</span>
           </div>
         </div>
@@ -302,48 +302,46 @@ throw IterationLimitError</div>
       </div>
     </section>
 
-    <section class="slide" id="five-turns" data-title="Five-turn trace" data-kicker="11 · Evidence acquisition">
+    <section class="slide" id="five-turns" data-title="Two-turn trace" data-kicker="11 · Evidence acquisition">
       <div class="slide-inner">
         <div class="section-heading">
           <div><div class="eyebrow">A plausible minimal trace</div><h2>Ask only what<br><span class="accent-text">the next inference needs.</span></h2></div>
           <p>Each result is appended before the next decision. The model does not receive the entire Content directory or a serialized universe of every Blueprint.</p>
         </div>
         <div class="risk-ladder">
-          <div class="risk-row read"><strong>Turn 1</strong><span><code>AssetTools.load_asset</code> → resolve <code>/Game/Blueprints/BP_AutoDoor</code> inside the Editor.</span><em>asset exists</em></div>
-          <div class="risk-row read"><strong>Turn 2</strong><span><code>BlueprintTools.list_graphs</code> → enumerate callable/event graphs.</span><em>EventGraph</em></div>
-          <div class="risk-row read"><strong>Turn 3</strong><span><code>BlueprintTools.get_graph</code> → obtain the EventGraph handle/summary.</span><em>graph selected</em></div>
-          <div class="risk-row read"><strong>Turn 4</strong><span><code>BlueprintTools.read_graph_dsl</code> → inspect events, nodes, branch conditions, and connections.</span><em>root cause evidence</em></div>
-          <div class="risk-row mutate"><strong>Turn 5</strong><span>No tool call. The assistant returns evidence, causal inference, expected condition, and “No changes made.”</span><em>final text</em></div>
+          <div class="risk-row read"><strong>Model 1</strong><span><code>unreal_inspect_blueprint</code> with <code>/Game/Blueprints/BP_AutoDoor</code>.</span><em>one structured call</em></div>
+          <div class="risk-row read"><strong>Inside A</strong><span><code>AssetTools.get_asset_class</code> + <code>load_asset</code> resolve the asset and its real <code>refPath</code>.</span><em>asset evidence</em></div>
+          <div class="risk-row read"><strong>Inside B</strong><span><code>BlueprintTools</code> reads parent, variables, implemented functions/events, and graph references.</span><em>structure</em></div>
+          <div class="risk-row read"><strong>Inside C</strong><span><code>read_graph_dsl</code> receives each graph reference object; count and text are bounded.</span><em>behavior evidence</em></div>
+          <div class="risk-row mutate"><strong>Model 2</strong><span>The result is now context. The assistant returns evidence, causal inference, expected condition, and “No changes made.”</span><em>final text</em></div>
         </div>
         <div class="stats">
-          <div class="stat"><strong>4</strong><span>structured reads</span></div>
-          <div class="stat"><strong>5</strong><span>model turns</span></div>
+          <div class="stat"><strong>1</strong><span>model-facing read</span></div>
+          <div class="stat"><strong>2</strong><span>model turns</span></div>
           <div class="stat"><strong>0</strong><span>mutations</span></div>
           <div class="stat"><strong>1</strong><span>auditable transcript</span></div>
         </div>
-        <p class="speaker-note">The deterministic screenshot backend emits this trace for documentation. An actual model can combine or refine reads, subject to the same outer schemas, serial router, policy, and iteration limit.</p>
+        <p class="speaker-note">The composite removes Epic-specific argument-shape work from a small model. Its internal reads remain serial and each crosses the same compiled policy. Advanced models can still use exact <code class="inline">unreal_query</code> reads for evidence outside this summary.</p>
       </div>
     </section>
 
     <section class="slide" id="policy-crossing" data-title="Tool-call boundary" data-kicker="12 · Structured call admission">
       <div class="slide-inner two-column">
         <div>
-          <div class="eyebrow">Turn 4 under a microscope</div>
+          <div class="eyebrow">Model Turn 1 under a microscope</div>
           <h2>A tool request crosses<br><span class="accent-text">four admission checks.</span></h2>
           <div class="command"><code>{
-  "name": "unreal_query",
+  "name": "unreal_inspect_blueprint",
   "arguments": {
-    "toolset": "editor_toolset.toolsets.blueprint.BlueprintTools",
-    "tool": "read_graph_dsl",
-    "arguments": { "graph": "BP_AutoDoor:EventGraph" }
+    "path": "/Game/Blueprints/BP_AutoDoor"
   }
 }</code></div>
         </div>
         <div class="steps">
           <div class="step"><span class="step-number">1</span><div><h3>Provider protocol</h3><p>The call must arrive as an API function call. The same JSON in Markdown is inert prose.</p></div></div>
-          <div class="step"><span class="step-number">2</span><div><h3>Outer schema</h3><p><code class="inline">unreal_query</code> requires exactly <code class="inline">toolset</code>, <code class="inline">tool</code>, and object <code class="inline">arguments</code>.</p></div></div>
-          <div class="step"><span class="step-number">3</span><div><h3>Compiled nested identity</h3><p><code class="inline">BlueprintTools.read_graph_dsl</code> must exist in the UE 5.8 manifest and be classified read/ephemeral—not mutate or deny.</p></div></div>
-          <div class="step"><span class="step-number">4</span><div><h3>MCP gateway</h3><p>Only then does the gateway invoke Epic’s generic outer <code class="inline">call_tool</code> with this exact nested identity and arguments.</p></div></div>
+          <div class="step"><span class="step-number">2</span><div><h3>Outer schema</h3><p><code class="inline">unreal_inspect_blueprint</code> accepts one virtual path. A disk path or malformed namespace is rejected before MCP.</p></div></div>
+          <div class="step"><span class="step-number">3</span><div><h3>Reference-safe composition</h3><p>The handler resolves the asset, then passes Epic object shapes such as <code class="inline">{ refPath: "…" }</code> to Blueprint operations. Graph count and DSL text are bounded.</p></div></div>
+          <div class="step"><span class="step-number">4</span><div><h3>Policy on every nested read</h3><p>Each exact <code class="inline">AssetTools</code> or <code class="inline">BlueprintTools</code> identity must be compiled as read-only before the gateway invokes Epic’s generic <code class="inline">call_tool</code>.</p></div></div>
         </div>
         <div class="hero-actions">
           <a class="secondary-action" href="../../src/agent/router.ts">Router source</a>
@@ -357,14 +355,13 @@ throw IterationLimitError</div>
       <div class="slide-inner">
         <div class="section-heading">
           <div><div class="eyebrow">Results are data, not new privileges</div><h2>The context grows<br><span class="accent-text">one observation at a time.</span></h2></div>
-          <p>By Turn 5 the model can connect the symptom to the graph because all four call/result pairs are in session state.</p>
+          <p>By Model Turn 2, the inspector result is in session state: resolved asset identity, implemented members, and bounded graph DSL are one evidence package.</p>
         </div>
         <div class="flow">
           <div class="flow-node">User + Skill</div><span class="flow-arrow">+</span>
-          <div class="flow-node">load_asset result</div><span class="flow-arrow">+</span>
-          <div class="flow-node">list_graphs result</div><span class="flow-arrow">+</span>
-          <div class="flow-node">get_graph result</div><span class="flow-arrow">+</span>
-          <div class="flow-node accent">graph DSL result</div>
+          <div class="flow-node">inspector call</div><span class="flow-arrow">+</span>
+          <div class="flow-node accent">identity + members + graph DSL</div><span class="flow-arrow">→</span>
+          <div class="flow-node">final diagnosis</div>
         </div>
         <div class="two-column">
           <div class="glass-panel">
@@ -392,7 +389,7 @@ When the last actor leaves:
     <section class="slide" id="diagnosis" data-title="The diagnosis" data-kicker="14 · Final assistant turn">
       <div class="slide-inner two-column">
         <figure class="screenshot">
-          <img src="assets/screenshots/tui-blueprint-debug.png" width="1189" height="808" alt="Production TUI transcript showing the Blueprint bug diagnosis and four exact structured Unreal query calls.">
+          <img src="assets/screenshots/tui-blueprint-debug.png" width="1189" height="808" alt="Production TUI transcript showing the Blueprint bug diagnosis and its dedicated structured Blueprint inspection call.">
           <figcaption><span>The transcript keeps the final claim beside the calls that gathered its evidence.</span><span>Click to enlarge</span></figcaption>
         </figure>
         <div>
@@ -413,7 +410,7 @@ When the last actor leaves:
           <h2>A later fix request<br><span class="accent-text">crosses a different route.</span></h2>
           <div class="steps">
             <div class="step"><span class="step-number">1</span><div><h3>New explicit request</h3><p>The user asks to apply the diagnosed correction. Prior “diagnose only” is not silently reinterpreted.</p></div></div>
-            <div class="step"><span class="step-number">2</span><div><h3><code>unreal_mutation</code>, not query</h3><p>The exact <code class="inline">write_graph_dsl</code> call is classified as a content mutation.</p></div></div>
+            <div class="step"><span class="step-number">2</span><div><h3><code>unreal_change_batch</code>, not query</h3><p>The exact <code class="inline">write_graph_dsl</code> call is classified as a content mutation.</p></div></div>
             <div class="step"><span class="step-number">3</span><div><h3>Exact preview and approval</h3><p>The TUI shows summary, risk, toolset, tool, and arguments. Only typed <code class="inline">yes</code> approves this ordinary mutation.</p></div></div>
             <div class="step"><span class="step-number">4</span><div><h3>Execute then verify</h3><p>After the write, a separately allowlisted <code class="inline">read_graph_dsl</code> checks the actual graph. Errors stop the serial batch; there is no automatic rollback.</p></div></div>
           </div>

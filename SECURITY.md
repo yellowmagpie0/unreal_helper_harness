@@ -7,7 +7,7 @@
 | Capability | Model access | Enforcement |
 | --- | --- | --- |
 | Read project/owner-approved source text | Yes | Canonical roots, size/result bounds, exclusions, secret redaction. |
-| Read `.uasset`, `.umap`, binaries, keys, `.env` | No | Name/type and binary denial. |
+| Read raw `.uasset`, `.umap`, binaries, keys, `.env` | No | Name/type and binary denial. Blueprint semantics are inspected separately through allowlisted live Editor APIs. |
 | Write/delete/rename local files | No | No registered direct-write tool. |
 | Shell/process/build/Git | No | No registered tool or subprocess bridge. |
 | General web/network | No | Only configured provider transport and loopback MCP transport exist. |
@@ -19,6 +19,8 @@
 | MCP filesystem helpers | No | Epic AssetTools `read_file`/`write_file` are absent from the allowlist. |
 
 The outer Epic `call_tool` mechanism is never a wildcard. The harness validates the nested toolset and operation against a compiled Unreal Engine 5.8 manifest. Unknown or missing catalog entries fail closed. Read calls cannot be smuggled through the mutation route or vice versa.
+
+`/Game/...` identifiers belong to Unreal's virtual content namespace. The dedicated Blueprint inspector does not decode package files or bypass policy: it composes only individually allowlisted read operations, limits candidate and graph output, and never requests mutation approval. Filesystem search results are not evidence that a virtual asset exists or is absent.
 
 ## Filesystem boundary
 

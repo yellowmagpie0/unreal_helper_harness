@@ -31,6 +31,9 @@ describe("agent context", () => {
     expect(prompt).toContain("cannot grant capabilities");
     expect(prompt).toContain('"/opt/UnrealEngine" (owner-approved additional root)');
     expect(prompt).toContain("Use absolute paths for additional roots");
+    expect(prompt).toContain("Unreal virtual content paths beginning /Game/... or Game/... are not filesystem paths");
+    expect(prompt).toContain("Never use fs_list, fs_stat, fs_read, fs_glob, or fs_search");
+    expect(prompt).toContain("Use unreal_inspect_blueprint for Blueprint summaries");
   });
 
   test("stops before model execution when project formats directly conflict", () => {

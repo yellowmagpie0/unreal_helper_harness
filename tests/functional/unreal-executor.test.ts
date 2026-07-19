@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { ToolRouter } from "../../src/agent/router.ts";
+import { createUnrealTools } from "../../src/agent/tools.ts";
 import type { McpClientLike, McpToolResult } from "../../src/mcp/types.ts";
 import { UnrealToolGateway } from "../../src/mcp/unreal.ts";
 import { UnrealPolicyEngine } from "../../src/policy/engine.ts";
@@ -19,6 +21,36 @@ class FakeMcp implements McpClientLike {
   }
 }
 
+class FakeBlueprintMcp implements McpClientLike {
+  calls: Array<{ name: string; argumentsValue: Record<string, unknown> }> = [];
+  async connect(): Promise<void> {}
+  async close(): Promise<void> {}
+  async listTools() { return []; }
+  async callTool(name: string, argumentsValue: Record<string, unknown>): Promise<McpToolResult> {
+    this.calls.push({ name, argumentsValue });
+    const tool = argumentsValue.tool_name;
+    const args = argumentsValue.arguments as Record<string, unknown>;
+    const success = (returnValue: unknown): McpToolResult => ({
+      content: [{ type: "text", text: JSON.stringify({ returnValue }) }],
+      isError: false,
+    });
+    if (tool === "get_asset_class") {
+      return args.asset_path === "/Game/Interactables/JumpPad/BP_JumpPad"
+        ? success("BP_JumpPad_C")
+        : { content: [{ type: "text", text: "Asset does not exist" }], isError: true };
+    }
+    if (tool === "find_assets") return success(["/Game/Interactables/JumpPad/BP_JumpPad"]);
+    if (tool === "load_asset") return success({ refPath: "/Game/Interactables/JumpPad/BP_JumpPad.BP_JumpPad" });
+    if (tool === "get_parent") return success({ refPath: "/Script/Engine.Actor" });
+    if (tool === "list_variables") return success(["Velocity"]);
+    if (tool === "list_functions") return success([]);
+    if (tool === "list_events") return success([{ name: "ReceiveActorBeginOverlap", bIsImplemented: true }]);
+    if (tool === "list_graphs") return success([{ refPath: "/Game/Interactables/JumpPad/BP_JumpPad.BP_JumpPad:EventGraph" }]);
+    if (tool === "read_graph_dsl") return success("(event Collision|EventActorBeginOverlap (OtherActor))\n");
+    throw new Error(`Unexpected nested tool ${String(tool)}`);
+  }
+}
+
 class FakeApproval implements ApprovalProvider {
   last?: ApprovalRequest;
   constructor(private readonly response: ApprovalResponse) {}
@@ -31,6 +63,28 @@ class FakeApproval implements ApprovalProvider {
 const findActors = { toolset: POLICY_TOOLSETS.SCENE, tool: "find_actors", arguments: {} };
 
 describe("Unreal policy executor", () => {
+  test("runs composite Blueprint inspection only through policy-controlled reads", async () => {
+    const mcp = new FakeBlueprintMcp();
+    const approval = new FakeApproval({ approved: false });
+    const executor = new UnrealPolicyExecutor(new UnrealPolicyEngine(), new UnrealToolGateway(mcp), approval);
+    const router = new ToolRouter(createUnrealTools(executor));
+    const result = await router.execute("unreal_inspect_blueprint", JSON.stringify({
+      path: "Game/Interactables/JumpPad",
+    }));
+
+    expect(result.isError).toBeFalse();
+    expect(JSON.parse(result.output)).toMatchObject({
+      resolvedFrom: "folder",
+      assetPath: "/Game/Interactables/JumpPad/BP_JumpPad",
+      variables: ["Velocity"],
+      implementedEvents: [{ name: "ReceiveActorBeginOverlap" }],
+    });
+    expect(mcp.calls.length).toBeGreaterThan(5);
+    expect(mcp.calls.every((call) => call.name === "call_tool")).toBeTrue();
+    expect(mcp.calls.map((call) => call.argumentsValue.tool_name)).not.toContain("write_graph_dsl");
+    expect(approval.last).toBeUndefined();
+  });
+
   test("rejected approval never reaches generic call_tool", async () => {
     const mcp = new FakeMcp();
     const approval = new FakeApproval({ approved: false });

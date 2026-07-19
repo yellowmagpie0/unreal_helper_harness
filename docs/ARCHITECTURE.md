@@ -22,7 +22,7 @@ CLI/TUI -> controller -> bounded serial agent loop -> provider adapter
 - `mcp`: Streamable HTTP/SSE client and normalized Unreal content results.
 - `policy`: exact tool catalog, risk classification, previews, and typed confirmations.
 - `providers`: local Chat Completions and cloud Responses adapters normalized into one event stream.
-- `agent`: bounded serial tool loop; textual imitations of calls remain inert.
+- `agent`: bounded serial tool loop, plus a policy-controlled Blueprint inspection composite for reliable `/Game/...` routing; textual imitations of calls remain inert.
 - `session`, `usage`, and `credentials`: SQLite audit/session state, non-blocking usage telemetry, and OS keychain access.
 - `tui`: transcript, prompt, status, tool cards, and approval dialogs.
 
@@ -33,6 +33,8 @@ The local adapter targets a loopback OpenAI-compatible Chat Completions server a
 The loop performs one model request at a time. It validates and executes returned calls serially, submits structured results, and continues up to the configured iteration ceiling. A tokenizer-independent UTF-8 byte upper estimate includes instructions, conversation state, tool schemas, and provider framing before choosing an output allowance. Local text that merely resembles a call is retained as text and never parsed as authority. Provider-reported usage and optional cost estimates are recorded after each call but never authorize, resize, or block a request.
 
 The selected project root is always readable. An explicit owner configuration may add absolute read-only roots, such as an Unreal Engine source checkout. Those canonical roots are listed in the system prompt so the model knows where it may inspect engine code. Automatically loaded project configuration cannot add roots, and all roots retain the same secret, binary, size, symlink, and no-write protections.
+
+Unreal virtual paths are a separate namespace from the filesystem. A Blueprint question routes to `unreal_inspect_blueprint`, which accepts an exact asset or containing folder and composes allowlisted `AssetTools` and `BlueprintTools` reads. It resolves the asset, constructs Epic's reference objects, filters inherited unimplemented members, and bounds graph count and DSL size before returning evidence to the model. Every nested call still passes independently through the same compiled policy executor. The generic `unreal_query` remains available for advanced reads that need an exact nested operation.
 
 ## Unreal policy compilation
 

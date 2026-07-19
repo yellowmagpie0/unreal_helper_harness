@@ -4,6 +4,7 @@ import type { SkillRegistry } from "../instructions/skills.ts";
 import type { UnrealPolicyExecutor } from "../policy/executor.ts";
 import type { UnrealChangeOperation, UnrealOperation } from "../policy/types.ts";
 import type { RoutedTool } from "./router.ts";
+import { inspectBlueprint } from "./unreal-inspector.ts";
 
 const pathSchema = z.object({ path: z.string().min(1) });
 const optionalPathSchema = z.object({ path: z.string().default(".") });
@@ -31,7 +32,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_list",
-        description: "List a directory within an approved read-only root. This tool cannot create, modify, or delete files.",
+        description: "List a real filesystem directory within an approved read-only root. This tool cannot create, modify, or delete files. Never use it for Unreal virtual /Game/... paths or to inspect .uasset/.umap content; use an Unreal tool instead.",
         parameters: strictObject({ path: { type: "string", description: "Project-relative or approved absolute directory" } }, ["path"]),
       },
       validate: validator(optionalPathSchema),
@@ -40,7 +41,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_stat",
-        description: "Inspect metadata for a path within an approved read-only root.",
+        description: "Inspect metadata for a real filesystem path within an approved read-only root. Never use it for Unreal virtual /Game/... paths or to inspect .uasset/.umap content; use an Unreal tool instead.",
         parameters: strictObject({ path: { type: "string" } }, ["path"]),
       },
       validate: validator(pathSchema),
@@ -49,7 +50,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_read",
-        description: "Read bounded, redacted text from a file within an approved read-only root. Binary assets and secrets are denied.",
+        description: "Read bounded, redacted text from a real file within an approved read-only root. Binary assets, .uasset/.umap content, and secrets are denied. Unreal virtual /Game/... paths must use an Unreal tool.",
         parameters: strictObject({
           path: { type: "string", description: "Project-relative or approved absolute text-file path" },
           offset: { type: ["integer", "null"], minimum: 0, description: "Character offset; use 0 to start at the beginning" },
@@ -62,7 +63,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_glob",
-        description: "Find paths matching a bounded relative glob under an approved read-only root.",
+        description: "Find real filesystem paths matching a bounded relative glob under an approved read-only root. Do not use this to find Unreal /Game/... assets or infer that an Unreal asset is absent; use an Unreal tool.",
         parameters: strictObject({ pattern: { type: "string" }, root: { type: "string" } }, ["pattern", "root"]),
       },
       validate: validator(z.object({ pattern: z.string().min(1), root: z.string().default(".") })),
@@ -71,7 +72,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_search",
-        description: "Search text under an approved read-only root without modifying files.",
+        description: "Search text in real files under an approved read-only root without modifying them. Binary Unreal assets are not searchable, so never use this to find or inspect a /Game/... asset; use an Unreal tool.",
         parameters: strictObject({ query: { type: "string" }, root: { type: "string" } }, ["query", "root"]),
       },
       validate: validator(z.object({ query: z.string().min(1), root: z.string().default(".") })),
@@ -107,8 +108,22 @@ export function createUnrealTools(executor: UnrealPolicyExecutor): RoutedTool[] 
   return [
     {
       definition: {
+        name: "unreal_inspect_blueprint",
+        description: "Primary read-only tool for explaining or debugging a Blueprint identified by an Unreal virtual /Game/... or Game/... path. Accepts either an exact Blueprint asset path or its containing folder, resolves it inside the live Unreal Editor, and returns parent, variables, implemented events/functions, and graph DSL. Do not use filesystem tools for this task.",
+        parameters: strictObject({
+          path: {
+            type: "string",
+            description: "Unreal virtual asset or folder path, for example /Game/Interactables/JumpPad/BP_JumpPad or Game/Interactables/JumpPad",
+          },
+        }, ["path"]),
+      },
+      validate: validator(pathSchema),
+      execute: ({ path }) => inspectBlueprint(executor, path as string),
+    },
+    {
+      definition: {
         name: "unreal_query",
-        description: "Run one exact read-only or ephemeral Unreal MCP operation through the compiled policy.",
+        description: "Run one advanced, exact read-only or ephemeral Unreal MCP operation through the compiled policy. Prefer unreal_inspect_blueprint for natural-language questions about a Blueprint or /Game/... Blueprint path.",
         parameters: strictObject({
           toolset: { type: "string" },
           tool: { type: "string" },

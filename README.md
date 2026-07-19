@@ -8,7 +8,7 @@ The application discovers the agent infrastructure belonging to whichever projec
 
 - Read, list, glob, and search bounded project text plus owner-approved source roots through a canonical-path read-only layer.
 - Load generic project instructions and progressively disclose relevant Skills.
-- Query approved Unreal Engine 5.8 MCP operations.
+- Inspect Blueprint assets from Unreal virtual `/Game/...` paths and query other approved Unreal Engine 5.8 MCP operations.
 - Preview, approve, execute, and verify Unreal content changes in serial order.
 - Use a loopback `llama.cpp` model for private/local testing or the OpenAI Responses API for production-quality reasoning and vision.
 - Persist resumable conversations, approvals, provider usage, and optional cost estimates outside the project.

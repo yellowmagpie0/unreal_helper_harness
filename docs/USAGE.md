@@ -26,6 +26,18 @@ To let the agent inspect an Unreal Engine source checkout outside that boundary,
 
 Launch with `--config /secure/path/owner.json`. The path must be absolute and contain the checkout's `Engine` directory. It is supplied to the model as an available read-only root; project-controlled `.unreal-helper.json` files cannot add roots.
 
+## Asking about Unreal assets
+
+Content Browser paths such as `/Game/LevelPrototyping/Interactable/JumpPad` are Unreal virtual paths, not local filesystem paths. Ask about them using the path shown in the Content Browser:
+
+```text
+Tell me more about Game/LevelPrototyping/Interactable/JumpPad blueprint
+```
+
+For a Blueprint, the harness uses its dedicated read-only Unreal inspector. The path may identify the Blueprint asset itself (for example, `/Game/Interactables/BP_Door`) or a containing folder with one unambiguous `BP_*` asset. The inspector resolves the asset in the live Editor and returns its parent class, variables, implemented functions and events, and bounded graph DSL. If several Blueprints match, it reports the candidates instead of guessing.
+
+Filesystem tools cannot decode `.uasset` or `.umap` files and must not be used to determine whether a `/Game/...` asset exists. The on-disk equivalent of `/Game/Foo/BP_Bar` is normally `Content/Foo/BP_Bar.uasset`, but that mapping is useful only for locating the binary file; semantic asset inspection still goes through Unreal MCP. Keep the correct project open in Unreal Editor while asking content questions.
+
 ## Interactive terminal
 
 The full-screen interface streams the assistant response and displays structured tool calls. Enter inserts a newline and Ctrl+S submits the prompt. Ctrl+Enter also submits when the terminal reports modified Enter keys through an enhanced keyboard protocol; some terminals, including Konsole versions affected by its modified-Enter bug, send the same bytes for Ctrl+Enter and Enter. Ctrl+C cancels an active turn; press it while idle to quit.

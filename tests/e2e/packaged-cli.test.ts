@@ -136,4 +136,48 @@ describe("packaged CLI", () => {
     expect(result.iterations).toBeGreaterThanOrEqual(2);
     expect(result.text).toContain(evidenceToken);
   }, 180_000);
+
+  const localBlueprintTest = process.env.UNREAL_HELPER_LOCAL_LLM_E2E === "1"
+    && process.env.UNREAL_HELPER_REAL_UE_E2E === "1"
+    && process.env.UNREAL_HELPER_REAL_UE_PROJECT
+    && process.env.UNREAL_HELPER_REAL_UE_BLUEPRINT
+    ? test
+    : test.skip;
+  localBlueprintTest("routes a natural Blueprint question from Qwen to Unreal instead of the filesystem", async () => {
+    const root = await mkdtemp(join(tmpdir(), "unreal-helper-blueprint-llm-e2e-"));
+    temporaryPaths.push(root);
+    const configFile = join(root, "test-config.json");
+    await Bun.write(configFile, JSON.stringify({
+      providers: {
+        local: {
+          baseUrl: process.env.UNREAL_HELPER_LOCAL_BASE_URL ?? "http://127.0.0.1:8080/v1",
+          model: process.env.UNREAL_HELPER_LOCAL_MODEL ?? "local-qwen",
+        },
+      },
+      mcp: { url: process.env.UNREAL_HELPER_MCP_URL ?? "http://127.0.0.1:8000/mcp" },
+      agent: { maxOutputTokens: 2_048 },
+    }));
+
+    const prompt = `Tell me more about ${process.env.UNREAL_HELPER_REAL_UE_BLUEPRINT} blueprint`;
+    const child = Bun.spawn([
+      binary,
+      "--config", configFile,
+      "--prompt", prompt,
+      "--json",
+      process.env.UNREAL_HELPER_REAL_UE_PROJECT!,
+    ], {
+      env: { ...process.env, XDG_DATA_HOME: join(root, "state") },
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const exitCode = await child.exited;
+    const stdout = await new Response(child.stdout).text();
+    const stderr = await new Response(child.stderr).text();
+    expect(exitCode, stderr).toBe(0);
+    const result = JSON.parse(stdout) as { text: string; toolCalls: Array<{ name: string }> };
+    const calls = result.toolCalls.map((call) => call.name);
+    expect(calls).toContain("unreal_inspect_blueprint");
+    expect(calls.some((name) => name.startsWith("fs_"))).toBeFalse();
+    expect(result.text.length).toBeGreaterThan(20);
+  }, 180_000);
 });

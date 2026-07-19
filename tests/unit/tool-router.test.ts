@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ToolRouter } from "../../src/agent/router.ts";
-import { createFilesystemTools } from "../../src/agent/tools.ts";
+import { createFilesystemTools, createUnrealTools } from "../../src/agent/tools.ts";
 
 describe("model-facing tool schemas", () => {
   test("runtime validation rejects malformed calls before a handler", async () => {
@@ -32,5 +32,13 @@ describe("model-facing tool schemas", () => {
     expect(result.images).toEqual([{ mimeType: "image/png", data: "aGVsbG8=" }]);
     expect(result.output).toContain("[attached separately]");
     expect(result.output).not.toContain("aGVsbG8=");
+  });
+
+  test("advertises Blueprint virtual-path inspection as a dedicated Unreal tool", () => {
+    const definitions = new ToolRouter(createUnrealTools({} as never)).definitions();
+    const blueprint = definitions.find((tool) => tool.name === "unreal_inspect_blueprint");
+    expect(blueprint?.description).toContain("Primary read-only tool");
+    expect(blueprint?.description).toContain("/Game/...");
+    expect(blueprint?.parameters).toMatchObject({ required: ["path"], additionalProperties: false });
   });
 });

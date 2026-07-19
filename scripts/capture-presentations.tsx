@@ -50,7 +50,7 @@ function demoBackend(events: ModelEventBus): TuiBackend {
       omitted: 0,
       diagnostics: [],
     },
-    toolNames: ["fs_list", "fs_stat", "fs_read", "fs_glob", "fs_search", "activate_skill", "load_skill_resource", "unreal_query", "unreal_change_batch"],
+    toolNames: ["fs_list", "fs_stat", "fs_read", "fs_glob", "fs_search", "activate_skill", "load_skill_resource", "unreal_inspect_blueprint", "unreal_query", "unreal_change_batch"],
     async ask() {
       events.emit({ type: "tool_call", call: { id: "demo-1", name: "unreal_query", argumentsJson: '{"toolset":"editor_toolset.toolsets.asset.AssetTools","tool":"get_referencers","arguments":{"asset":"/Game/Art/Materials/M_Glow"}}' } });
       events.emit({ type: "text_delta", delta: "M_Glow is referenced by 3 assets:\n\n• MI_Glow_Blue\n• BP_Sign_Large\n• L_Downtown_Persistent\n\nNo project files were modified." });
@@ -109,16 +109,12 @@ function blueprintDebugBackend(events: ModelEventBus): TuiBackend {
       diagnostics: [],
     },
     async ask() {
-      const blueprintToolset = "editor_toolset.toolsets.blueprint.BlueprintTools";
-      events.emit({ type: "tool_call", call: { id: "bp-1", name: "unreal_query", argumentsJson: '{"toolset":"editor_toolset.toolsets.asset.AssetTools","tool":"load_asset","arguments":{"asset_path":"/Game/Blueprints/BP_AutoDoor"}}' } });
-      events.emit({ type: "tool_call", call: { id: "bp-2", name: "unreal_query", argumentsJson: JSON.stringify({ toolset: blueprintToolset, tool: "list_graphs", arguments: { blueprint: "/Game/Blueprints/BP_AutoDoor" } }) } });
-      events.emit({ type: "tool_call", call: { id: "bp-3", name: "unreal_query", argumentsJson: JSON.stringify({ toolset: blueprintToolset, tool: "get_graph", arguments: { blueprint: "/Game/Blueprints/BP_AutoDoor", graph_name: "EventGraph" } }) } });
-      events.emit({ type: "tool_call", call: { id: "bp-4", name: "unreal_query", argumentsJson: JSON.stringify({ toolset: blueprintToolset, tool: "read_graph_dsl", arguments: { graph: "BP_AutoDoor:EventGraph" } }) } });
+      events.emit({ type: "tool_call", call: { id: "bp-1", name: "unreal_inspect_blueprint", argumentsJson: '{"path":"/Game/Blueprints/BP_AutoDoor"}' } });
       const answer = "Root cause found in BP_AutoDoor → EventGraph.\n\nAfter OnComponentEndOverlap decrements OccupantCount, CloseDoor is wired to the TRUE output of OccupantCount > 0. When the last actor leaves, the count is 0, so that path never runs.\n\nExpected: close when OccupantCount == 0. No changes made.";
       events.emit({ type: "text_delta", delta: answer });
       return {
         text: answer,
-        iterations: 5,
+        iterations: 2,
         usage: { inputTokens: 5_412, cachedInputTokens: 2_180, cacheWriteTokens: 0, outputTokens: 214, reasoningTokens: 0 },
         state: [],
       };

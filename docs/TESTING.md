@@ -20,18 +20,18 @@ bun run capture:presentations
 
 `bun run check` runs type checking plus all tests. CI installs native packages for all target OS/CPU combinations, runs unit and functional suites, runs packaged E2E tests, cross-compiles Linux ELF and Windows PE executables, checks the Linux binary, and publishes a SHA-256 manifest with release artifacts. A Windows job smoke-tests the Windows executable.
 
-Tests requiring external services skip with an explicit reason unless their opt-in environment flag is set. `UNREAL_HELPER_LOCAL_LLM_E2E=1` enables local-model tests and `UNREAL_HELPER_REAL_UE_E2E=1` enables live Unreal MCP tests. There is intentionally no live-cloud test flag.
+Tests requiring external services skip with an explicit reason unless their opt-in environment flag is set. `UNREAL_HELPER_LOCAL_LLM_E2E=1` enables local-model tests and `UNREAL_HELPER_REAL_UE_E2E=1` enables live Unreal MCP tests. Set `UNREAL_HELPER_REAL_UE_BLUEPRINT` to an exact Blueprint or containing `/Game/...` folder to exercise the read-only composite against the open Editor. Adding `UNREAL_HELPER_REAL_UE_PROJECT` runs the packaged local-Qwen routing regression as well. There is intentionally no live-cloud test flag.
 
-The live Unreal test first audits every available approved nested toolset against the exact UE 5.8 manifest, then routes `SceneTools.get_current_level` through the same policy executor used by the application. Run it only with a disposable editor session or a safely saved project open; the exercised call is read-only.
+The live Unreal test first audits every available approved nested toolset against the exact UE 5.8 manifest, then routes `SceneTools.get_current_level` through the same policy executor used by the application. When a Blueprint path is supplied, it also resolves and reads that Blueprint's structure through the production composite. Run it only with a disposable editor session or a safely saved project open; the exercised calls are read-only.
 
-The exact model, checksum, server flags, and opt-in command are in [LOCAL_MODEL.md](LOCAL_MODEL.md). A passing local-model E2E run must contain an API-level structured `fs_read` call against an owner-approved source root outside the synthetic project; tool-shaped prose never satisfies the assertion.
+The exact model, checksum, server flags, and opt-in command are in [LOCAL_MODEL.md](LOCAL_MODEL.md). A passing local-model E2E run must contain an API-level structured `fs_read` call against an owner-approved source root outside the synthetic project; tool-shaped prose never satisfies the assertion. With live Unreal variables set, the natural Blueprint-question test must call `unreal_inspect_blueprint` and must not call any `fs_*` tool.
 
 ## Unreal policy source audit
 
-Point `UNREAL_ENGINE_ROOT` at the engine root containing `Engine/Plugins` and run:
+Point `UNREAL_ENGINE_ROOT` at the checkout's `Engine` directory (the directory that directly contains `Plugins`) and run:
 
 ```bash
-UNREAL_ENGINE_ROOT=/absolute/path/to/UnrealEngine bun run audit:ue-policy
+UNREAL_ENGINE_ROOT=/absolute/path/to/UnrealEngine/Engine bun run audit:ue-policy
 ```
 
 The audit extracts Epic MCP Python decorators and C++ `AICallable` declarations and compares exact nested identities with the compiled policy. Deliberately denied tools are reported as denied; unclassified source additions or missing approved entries fail the command.
