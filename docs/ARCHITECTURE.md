@@ -2,7 +2,7 @@
 
 ## Trust boundary
 
-The model can request only registered structured tools. Every request passes through schema validation, canonical path validation, a compiled Unreal policy, budget checks, and approval checks. Prompts, project files, instruction files, skills, and MCP results are data; printing tool-shaped text never invokes a tool.
+The model can request only registered structured tools. Every request passes through schema validation, canonical path validation, a compiled Unreal policy, resource checks, and approval checks. Prompts, project files, instruction files, skills, and MCP results are data; printing tool-shaped text never invokes a tool.
 
 ```text
 CLI/TUI -> controller -> bounded serial agent loop -> provider adapter
@@ -23,14 +23,16 @@ CLI/TUI -> controller -> bounded serial agent loop -> provider adapter
 - `policy`: exact tool catalog, risk classification, previews, and typed confirmations.
 - `providers`: local Chat Completions and cloud Responses adapters normalized into one event stream.
 - `agent`: bounded serial tool loop; textual imitations of calls remain inert.
-- `session`, `usage`, and `credentials`: SQLite audit/session state, cost enforcement, and OS keychain access.
+- `session`, `usage`, and `credentials`: SQLite audit/session state, non-blocking usage telemetry, and OS keychain access.
 - `tui`: transcript, prompt, status, tool cards, and approval dialogs.
 
 ## Provider boundary
 
 The local adapter targets a loopback OpenAI-compatible Chat Completions server and accepts only API-level `tool_calls`. The cloud adapter targets the official OpenAI Responses endpoint, disables provider storage, uses strict serial function tools, and preserves response output—including encrypted reasoning material—for stateless session replay. Both normalize streaming, calls, usage, and tool outputs into the same loop.
 
-The loop performs one model request at a time. It validates and executes returned calls serially, submits structured results, and continues up to the configured iteration ceiling. A tokenizer-independent UTF-8 byte upper estimate includes instructions, conversation state, tool schemas, and provider framing before reserving output context and cost. Local text that merely resembles a call is retained as text and never parsed as authority.
+The loop performs one model request at a time. It validates and executes returned calls serially, submits structured results, and continues up to the configured iteration ceiling. A tokenizer-independent UTF-8 byte upper estimate includes instructions, conversation state, tool schemas, and provider framing before choosing an output allowance. Local text that merely resembles a call is retained as text and never parsed as authority. Provider-reported usage and optional cost estimates are recorded after each call but never authorize, resize, or block a request.
+
+The selected project root is always readable. An explicit owner configuration may add absolute read-only roots, such as an Unreal Engine source checkout. Those canonical roots are listed in the system prompt so the model knows where it may inspect engine code. Automatically loaded project configuration cannot add roots, and all roots retain the same secret, binary, size, symlink, and no-write protections.
 
 ## Unreal policy compilation
 
@@ -40,7 +42,7 @@ Mutation operations require an explicit preview. Non-Python mutations require re
 
 ## Instruction hierarchy
 
-1. Compiled harness security, tool, and budget rules.
+1. Compiled harness security, tool, and resource rules.
 2. Applicable project instruction files.
 3. Activated skill instructions.
 4. Model suggestions.

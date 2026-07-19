@@ -21,7 +21,7 @@ function backend(): TuiBackend {
     newSession() { return { id: "new", projectPath: "/project/Example.uproject", provider: "local", createdAt: "now", updatedAt: "now" }; },
     resume() { return []; },
     listSessions() { return []; },
-    budgetStatus() { return { turnId: "turn", turnSpentUsd: 0, daySpentUsd: 0, turnRemainingUsd: 2, dayRemainingUsd: 10 }; },
+    usageStatus() { return { turnId: "turn", turnCostUsd: 0, dayCostUsd: 0 }; },
     async switchProfile() {},
     close() {},
   };

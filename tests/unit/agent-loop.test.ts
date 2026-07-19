@@ -15,11 +15,12 @@ class FakeSession implements ProviderSession {
   readonly providerName = "fake";
   users: string[] = [];
   outputs: ToolOutput[] = [];
+  completions: CompleteOptions[] = [];
   index = 0;
   constructor(private readonly turns: ModelTurn[]) {}
   addUser(content: string) { this.users.push(content); }
   estimateContextTokens() { return JSON.stringify([this.users, this.outputs]).length; }
-  async complete(_options: CompleteOptions) { return this.turns[this.index++]!; }
+  async complete(options: CompleteOptions) { this.completions.push(options); return this.turns[this.index++]!; }
   submitToolOutputs(outputs: ToolOutput[]) { this.outputs.push(...outputs); }
   exportState() { return [this.users, this.outputs]; }
 }
@@ -65,6 +66,25 @@ describe("serial agent loop", () => {
     const result = await new AgentLoop(provider, "policy", router, { maxIterations: 2, maxOutputTokens: 100, maxContextTokens: 4096 }).run("Hello");
     expect(calls).toBe(0);
     expect(result.text).toContain("tool_code");
+  });
+
+  test("records usage without monetary reservation or output resizing", async () => {
+    const provider = new FakeProvider([{ text: "Done.", toolCalls: [], usage: { inputTokens: 10, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 4, reasoningTokens: 0 } }]);
+    let began = 0;
+    let recorded = 0;
+    const loop = new AgentLoop(provider, "policy", new ToolRouter([]), {
+      maxIterations: 2,
+      maxOutputTokens: 512,
+      maxContextTokens: 4096,
+      usage: {
+        beginTurn() { began += 1; return "turn"; },
+        record(usage) { recorded += usage.outputTokens; return 0; },
+      },
+    });
+    expect((await loop.run("Hello")).text).toBe("Done.");
+    expect(provider.session.completions[0]?.maxOutputTokens).toBe(512);
+    expect(began).toBe(1);
+    expect(recorded).toBe(4);
   });
 
   test("stops before a request when input plus safe output exceeds the context limit", async () => {

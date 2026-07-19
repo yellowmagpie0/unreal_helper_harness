@@ -13,6 +13,19 @@ unreal-helper /work/MyGame
 
 When several `.uproject` files are found, the harness stops and prints the candidates instead of guessing. The nearest containing Git root is the readable project boundary; without Git, the `.uproject` directory is the boundary.
 
+To let the agent inspect an Unreal Engine source checkout outside that boundary, use an explicit owner config:
+
+```json
+{
+  "version": 1,
+  "filesystem": {
+    "additionalReadRoots": ["/home/alice/UnrealEngine"]
+  }
+}
+```
+
+Launch with `--config /secure/path/owner.json`. The path must be absolute and contain the checkout's `Engine` directory. It is supplied to the model as an available read-only root; project-controlled `.unreal-helper.json` files cannot add roots.
+
 ## Interactive terminal
 
 The full-screen interface streams the assistant response and displays structured tool calls. Enter inserts a newline and Ctrl+S submits the prompt. Ctrl+Enter also submits when the terminal reports modified Enter keys through an enhanced keyboard protocol; some terminals, including Konsole versions affected by its modified-Enter bug, send the same bytes for Ctrl+Enter and Enter. Ctrl+C cancels an active turn; press it while idle to quit.
@@ -28,7 +41,7 @@ Commands:
 | `/tools` | Show the small model-facing tool surface. |
 | `/instructions` | Show loaded instruction files and content hashes. |
 | `/skills` | Show discovered, source-qualified Skills and compatibility. |
-| `/cost` | Show this turn's and today's recorded cost. |
+| `/cost` | Show informational cost estimates recorded for this turn and day. These never enforce a limit. |
 | `/clear` | Clear only the visible transcript. |
 | `/quit` | Exit. |
 
@@ -74,4 +87,4 @@ Sessions are scoped to the exact `.uproject` path and provider profile. They can
 - Linux: `$XDG_STATE_HOME/unreal-helper/sessions.db`, or `~/.local/state/unreal-helper/sessions.db`.
 - Windows: `%LOCALAPPDATA%\UnrealHelper\sessions.db`.
 
-Treat that database as project-confidential. Deleting it removes local history and the local cost ledger; it does not undo Unreal changes or provider usage.
+Treat that database as project-confidential. Deleting it removes local history and local usage/cost telemetry; it does not undo Unreal changes or provider usage. Provider-side quotas and model controls, rather than this database, control spending.

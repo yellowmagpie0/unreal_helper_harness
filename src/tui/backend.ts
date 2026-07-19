@@ -12,8 +12,7 @@ export class ManagerTuiBackend implements TuiBackend {
   newSession() { return this.manager.harness.newSession(); }
   resume(id: string) { return this.manager.harness.resume(id); }
   listSessions() { return this.manager.harness.listSessions(); }
-  budgetStatus() { return this.manager.harness.budgetStatus(); }
+  usageStatus() { return this.manager.harness.usageStatus(); }
   switchProfile(profile: "local" | "cloud") { return this.manager.switchProfile(profile); }
   close() { this.manager.close(); }
 }
-

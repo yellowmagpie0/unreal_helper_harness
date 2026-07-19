@@ -90,15 +90,17 @@ describe("packaged CLI", () => {
   });
 
   const localModelTest = process.env.UNREAL_HELPER_LOCAL_LLM_E2E === "1" ? test : test.skip;
-  localModelTest("uses Qwen structured tool calling to read project evidence", async () => {
+  localModelTest("uses Qwen structured tool calling to read an owner-approved source root", async () => {
     const root = await mkdtemp(join(tmpdir(), "unreal-helper-llm-e2e-"));
-    temporaryPaths.push(root);
+    const sourceRoot = await mkdtemp(join(tmpdir(), "unreal-helper-source-e2e-"));
+    temporaryPaths.push(root, sourceRoot);
     const projectFile = join(root, "SyntheticGame.uproject");
     const configFile = join(root, "test-config.json");
     const evidenceToken = `UE_HELPER_EVIDENCE_${crypto.randomUUID().replaceAll("-", "").toUpperCase()}`;
     await Bun.write(projectFile, "{}\n");
-    await Bun.write(join(root, "FACT.txt"), `${evidenceToken}\n`);
-    await Bun.write(join(root, "AGENTS.md"), "For factual project questions, inspect project files with a read-only tool before answering.\n");
+    const evidenceFile = join(sourceRoot, "ENGINE_FACT.txt");
+    await Bun.write(evidenceFile, `${evidenceToken}\n`);
+    await Bun.write(join(root, "AGENTS.md"), "For factual questions, inspect the named evidence with a read-only tool before answering.\n");
     await Bun.write(configFile, JSON.stringify({
       providers: {
         local: {
@@ -107,12 +109,13 @@ describe("packaged CLI", () => {
         },
       },
       agent: { maxOutputTokens: 1_024 },
+      filesystem: { additionalReadRoots: [sourceRoot] },
     }));
 
     const child = Bun.spawn([
       binary,
       "--config", configFile,
-      "--prompt", "You must call fs_read on FACT.txt with offset 0 and length 1024, then reply with only the exact token found in that file.",
+      "--prompt", `You must call fs_read on ${evidenceFile} with offset 0 and length 1024, then reply with only the exact token found in that file.`,
       "--json",
       projectFile,
     ], {

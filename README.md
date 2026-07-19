@@ -6,12 +6,12 @@ The application discovers the agent infrastructure belonging to whichever projec
 
 ## Capabilities
 
-- Read, list, glob, and search bounded project text through a canonical-path read-only layer.
+- Read, list, glob, and search bounded project text plus owner-approved source roots through a canonical-path read-only layer.
 - Load generic project instructions and progressively disclose relevant Skills.
 - Query approved Unreal Engine 5.8 MCP operations.
 - Preview, approve, execute, and verify Unreal content changes in serial order.
 - Use a loopback `llama.cpp` model for private/local testing or the OpenAI Responses API for production-quality reasoning and vision.
-- Persist resumable conversations, approvals, and a cost ledger outside the project.
+- Persist resumable conversations, approvals, provider usage, and optional cost estimates outside the project.
 
 There is no shell tool, Git tool, general HTTP tool, filesystem write tool, or fallback that parses tool-looking prose. See [SECURITY.md](SECURITY.md) for the full boundary.
 
@@ -47,7 +47,7 @@ Cloud credentials are kept in the OS keychain:
 ./dist/unreal-helper-linux-x64 --profile cloud /path/to/Game.uproject
 ```
 
-Before enabling cloud use, an owner must supply an explicit config with an available model and verified current pricing. Cloud requests send applicable project context and tool results to the configured provider. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+Before enabling cloud use, an owner should supply an explicit config with an available model and configure provider-side project quotas or alerts. Harness cost estimates are informational and never block a request. Cloud requests send applicable project context and tool results to the configured provider. See [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## Development
 

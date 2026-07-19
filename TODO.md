@@ -177,30 +177,14 @@ Acceptance criteria:
 - Normal quit, cancellation, startup failure, profile switching, and repeated reconnects release every transport.
 - Lifecycle tests assert connection/transport closure.
 
-### [ ] Make local budget reservation atomic across processes
-
-The local budget manager reads aggregate spend, computes allowance, contacts the provider, and records actual use later. Concurrent harness processes can reserve against the same remaining daily budget.
-
-Implementation direction:
-
-- Add durable reservations with SQLite transactions and expiry/reconciliation.
-- Use a uniqueness/idempotency key for provider requests where possible.
-- Preserve provider-side project quotas as the authoritative ceiling.
-
-Acceptance criteria:
-
-- Concurrent reservation tests cannot collectively reserve beyond the configured local ceiling.
-- Failed/cancelled requests release or reconcile reservations safely.
-- Actual usage replaces rather than double-counts its reservation.
-
 ### [ ] Serialize public harness turns internally
 
-The TUI prevents overlapping submissions, but `UnrealHelperHarness.ask()` itself has no mutex. Concurrent programmatic callers can interleave provider messages, change the active budget turn ID, and contend for approvals.
+The TUI prevents overlapping submissions, but `UnrealHelperHarness.ask()` itself has no mutex. Concurrent programmatic callers can interleave provider messages, change the active usage-attribution turn ID, and contend for approvals.
 
 Acceptance criteria:
 
 - The harness serializes turns or explicitly rejects a second concurrent turn.
-- Cancellation cannot release another turn's approval or budget state.
+- Cancellation cannot release another turn's approval or corrupt usage attribution.
 - Concurrency tests cover two reads, two mutations, and cancellation during approval.
 
 ### [ ] Harden state-file confidentiality
@@ -222,6 +206,6 @@ Acceptance criteria:
 5. Fix image-aware context accounting and bound all MCP results.
 6. Add session fingerprints and safe fork behavior.
 7. Correct filesystem search and project-root discovery.
-8. Finish lifecycle, concurrency, budget, and filesystem-permission hardening.
+8. Finish lifecycle, concurrency, usage-attribution, and filesystem-permission hardening.
 
 Each completed item should include unit tests for validation and failure semantics, functional tests across the affected components, and a packaged local-model end-to-end test when model behavior is involved. Live Unreal tests must remain opt-in and use a disposable or safely saved Editor session.

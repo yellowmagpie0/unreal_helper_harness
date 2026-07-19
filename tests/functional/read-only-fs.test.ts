@@ -42,6 +42,17 @@ describe("read-only filesystem service", () => {
     expect(matches[0]?.line).toBe(2);
   });
 
+  test("reads an explicitly approved source root without widening beyond it", async () => {
+    const approved = await ReadOnlyFsService.create({
+      roots: [root, outside],
+      maxFileBytes: 1024,
+      maxResultBytes: 1024,
+      maxSearchMatches: 20,
+    });
+    expect(await approved.read(join(outside, "private.txt"))).toBe("outside");
+    expect(approved.stat(tmpdir())).rejects.toThrow("escapes configured read roots");
+  });
+
   test("denies traversal, symlink escapes, secrets, assets, and binary files", async () => {
     expect(service.read(join(outside, "private.txt"))).rejects.toThrow("escapes configured read roots");
     expect(service.read("escape.txt")).rejects.toThrow("escapes configured read roots");

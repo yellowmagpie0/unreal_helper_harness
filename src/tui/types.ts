@@ -1,7 +1,7 @@
 import type { InstructionBundle, SkillCatalog } from "../instructions/types.ts";
 import type { AgentResult } from "../agent/loop.ts";
 import type { StoredEvent, StoredSession } from "../session/store.ts";
-import type { BudgetStatus } from "../usage/budget.ts";
+import type { UsageStatus } from "../usage/tracker.ts";
 
 export interface TuiBackend {
   readonly profile: "local" | "cloud";
@@ -13,8 +13,7 @@ export interface TuiBackend {
   newSession(): StoredSession;
   resume(id: string): StoredEvent[];
   listSessions(): StoredSession[];
-  budgetStatus(): BudgetStatus;
+  usageStatus(): UsageStatus;
   switchProfile(profile: "local" | "cloud"): Promise<void>;
   close(): void;
 }
-

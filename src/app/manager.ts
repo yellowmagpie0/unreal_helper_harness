@@ -13,7 +13,6 @@ export interface HarnessManagerOptions {
   approvals: ApprovalProvider;
   events: ModelEventBus;
   credentials?: CredentialStore;
-  acknowledgeStalePricing?: boolean;
   instructionConflictResolutions?: InstructionConflictResolution[];
 }
 
@@ -51,7 +50,6 @@ export class HarnessManager {
       approvals: options.approvals,
       onEvent: options.events.emit,
       ...(options.credentials ? { credentials: options.credentials } : {}),
-      ...(options.acknowledgeStalePricing !== undefined ? { acknowledgeStalePricing: options.acknowledgeStalePricing } : {}),
       ...(options.instructionConflictResolutions ? { instructionConflictResolutions: options.instructionConflictResolutions } : {}),
     });
   }

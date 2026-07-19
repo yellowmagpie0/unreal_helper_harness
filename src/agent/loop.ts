@@ -7,9 +7,8 @@ export interface AgentLoopOptions {
   maxOutputTokens: number;
   maxContextTokens: number;
   onEvent?: (event: ModelEvent) => void;
-  budget?: {
+  usage?: {
     beginTurn(): string;
-    reserve(estimatedInputTokens: number, requestedOutputTokens: number): number;
     record(usage: ModelUsage): number;
   };
 }
@@ -45,7 +44,7 @@ export class AgentLoop {
   }
 
   async run(userInput: string, signal?: AbortSignal): Promise<AgentResult> {
-    this.options.budget?.beginTurn();
+    this.options.usage?.beginTurn();
     this.session.addUser(userInput);
     let usage = { ...EMPTY_USAGE };
     let finalText = "";
@@ -60,16 +59,14 @@ export class AgentLoop {
         );
       }
       const requestedOutputTokens = Math.min(this.options.maxOutputTokens, contextOutputCapacity);
-      const allowedOutputTokens = this.options.budget?.reserve(estimatedInputTokens, requestedOutputTokens)
-        ?? requestedOutputTokens;
       const turn = await this.session.complete({
         tools,
-        maxOutputTokens: allowedOutputTokens,
+        maxOutputTokens: requestedOutputTokens,
         ...(signal ? { signal } : {}),
         ...(this.options.onEvent ? { onEvent: this.options.onEvent } : {}),
       });
       usage = addUsage(usage, turn.usage);
-      this.options.budget?.record(turn.usage);
+      this.options.usage?.record(turn.usage);
       finalText += turn.text;
       if (turn.toolCalls.length === 0) {
         return { text: finalText, iterations: iteration, usage, state: this.session.exportState() };

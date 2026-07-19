@@ -53,6 +53,8 @@ describe("rich HTML presentations", () => {
     expect(engineer).toContain("300</strong><span>allowed identities");
     expect(engineer).toContain("10</strong><span>explicitly denied");
     expect(engineer).toContain("Extension workflow");
+    expect(engineer).toContain("Informational; never gates a call");
+    expect(engineer).toContain("Absolute read-only paths");
     expect(blueprint).toContain("One bug · five model turns · zero hidden writes");
     expect(blueprint).toContain("/workspace/Studio/Game/AGENTS.override.md");
     expect(blueprint).toContain("/workspace/Studio/Game/DemoGame/.claude/CLAUDE.md");
@@ -61,6 +63,7 @@ describe("rich HTML presentations", () => {
     expect(blueprint).toContain("BlueprintTools.read_graph_dsl");
     expect(blueprint).toContain("OccupantCount == 0");
     expect(blueprint).toContain("No changes made.");
+    expect(blueprint).toContain("fit_output");
   });
 
   test("all presentation links and assets resolve locally", async () => {

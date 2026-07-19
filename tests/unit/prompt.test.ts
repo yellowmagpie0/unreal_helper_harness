@@ -25,10 +25,12 @@ const catalog: SkillCatalog = {
 
 describe("agent context", () => {
   test("includes project guidance and progressively disclosed Skill metadata", () => {
-    const prompt = buildSystemPrompt(bundle, catalog);
+    const prompt = buildSystemPrompt(bundle, catalog, [], ["/project", "/opt/UnrealEngine"]);
     expect(prompt).toContain("Project guidance");
     expect(prompt).toContain("agents:lighting");
     expect(prompt).toContain("cannot grant capabilities");
+    expect(prompt).toContain('"/opt/UnrealEngine" (owner-approved additional root)');
+    expect(prompt).toContain("Use absolute paths for additional roots");
   });
 
   test("stops before model execution when project formats directly conflict", () => {

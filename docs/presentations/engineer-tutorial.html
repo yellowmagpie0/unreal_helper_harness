@@ -36,7 +36,7 @@
           </div>
           <div class="tag-row">
             <span class="tag">Structured calls only</span>
-            <span class="tag">Project-root filesystem</span>
+            <span class="tag">Approved-root filesystem</span>
             <span class="tag">UE 5.8 policy baseline</span>
             <span class="tag">Audited mutations</span>
             <span class="tag">Local + Responses adapters</span>
@@ -60,7 +60,7 @@
           <article class="card"><span class="card-number">I-1</span><h3>No ambient execution</h3><p>No shell, process, Git, build, general HTTP, browser, patch, or direct filesystem-write tool is registered.</p></article>
           <article class="card"><span class="card-number">I-2</span><h3>No text-to-tool fallback</h3><p>Only API-level structured calls enter the router. JSON, XML, Markdown, or “tool code” in model prose remains inert.</p></article>
           <article class="card"><span class="card-number">I-3</span><h3>No dynamic MCP wildcard</h3><p>Epic’s generic outer <code class="inline">call_tool</code> is narrowed to exact compiled <code class="inline">toolset.tool</code> identities.</p></article>
-          <article class="card"><span class="card-number">I-4</span><h3>No repository trust escalation</h3><p>Auto-loaded project config cannot change providers, pricing, budgets, private local instructions, or filesystem roots.</p></article>
+          <article class="card"><span class="card-number">I-4</span><h3>No repository trust escalation</h3><p>Auto-loaded project config cannot change providers, pricing telemetry, private local instructions, or filesystem roots.</p></article>
           <article class="card"><span class="card-number">I-5</span><h3>No silent durable writes</h3><p>Unreal mutations require visible arguments, explicit approval, serial execution, and—outside raw Python—readback verification.</p></article>
           <article class="card"><span class="card-number">I-6</span><h3>No optimistic catalog drift</h3><p>Unknown and missing UE nested operations fail diagnostics; additions require a conscious allow-or-deny classification.</p></article>
         </div>
@@ -91,7 +91,7 @@
             <h3>Model turn algorithm</h3>
             <div class="steps">
               <div class="step"><span class="step-number">1</span><div><p>Add the user input and conservatively estimate instructions + state + tools.</p></div></div>
-              <div class="step"><span class="step-number">2</span><div><p>Reserve context and worst-case cost before contacting the provider.</p></div></div>
+              <div class="step"><span class="step-number">2</span><div><p>Check context capacity and choose the bounded output allowance.</p></div></div>
               <div class="step"><span class="step-number">3</span><div><p>Stream text/reasoning events; collect structured calls only.</p></div></div>
               <div class="step"><span class="step-number">4</span><div><p>Validate and execute calls serially; submit structured outputs.</p></div></div>
               <div class="step"><span class="step-number">5</span><div><p>Repeat until final text or the iteration ceiling; persist replay state and usage.</p></div></div>
@@ -129,14 +129,14 @@
    └─ fallback: projectDirectory
 
 UnrealHelperHarness.create(...)
-├─ ReadOnlyFsService(projectRoot)
+├─ ReadOnlyFsService(projectRoot + owner roots)
 ├─ InstructionLoader
 ├─ SkillRegistry
 ├─ SessionStore
 ├─ Provider
 ├─ UnrealPolicyExecutor
 ├─ ToolRouter
-├─ BudgetManager
+├─ UsageTracker
 └─ AgentLoop</div>
           <div class="hero-actions">
             <a class="secondary-action" href="../../src/app/project.ts">Open project discovery source</a>
@@ -168,7 +168,7 @@ CLAUDE.local.md       ← detected, off by default</div>
           <div>
             <h3>Conflict and precedence model</h3>
             <div class="risk-ladder">
-              <div class="risk-row danger"><strong>1 · Harness</strong><span>Compiled capabilities, policy, budgets, validation.</span><em>immutable</em></div>
+              <div class="risk-row danger"><strong>1 · Harness</strong><span>Compiled capabilities, policy, resource bounds, validation.</span><em>immutable</em></div>
               <div class="risk-row mutate"><strong>2 · Project</strong><span>Applicable AGENTS / CLAUDE instructions.</span><em>equal formats</em></div>
               <div class="risk-row read"><strong>3 · Skills</strong><span>Activated project workflow guidance.</span><em>progressive</em></div>
               <div class="risk-row read"><strong>4 · Model</strong><span>Suggestions inside the available surface.</span><em>advisory</em></div>
@@ -203,24 +203,24 @@ CLAUDE.local.md       ← detected, off by default</div>
       <div class="slide-inner">
         <div class="section-heading">
           <div><div class="eyebrow">Two schemas, one hard ceiling</div><h2>Configuration is<br><span class="accent-text">a trust decision.</span></h2></div>
-          <p>The full Zod schema applies compiled maxima. The project override schema additionally rejects capability and cost-sensitive keys.</p>
+          <p>The full Zod schema applies compiled maxima. The project override schema additionally rejects provider, private-instruction, and filesystem-root authority.</p>
         </div>
         <table class="matrix">
           <thead><tr><th>Setting</th><th>Owner --config</th><th>Auto project config</th><th>Hard restriction</th></tr></thead>
           <tbody>
             <tr><td>Local provider URL/model</td><td>Allowed</td><td>Rejected</td><td>URL must be loopback</td></tr>
             <tr><td>Cloud model/credential ID</td><td>Allowed</td><td>Rejected</td><td>Official API base; <code>store: false</code></td></tr>
-            <tr><td>Pricing and budgets</td><td>May lower / supply current rates</td><td>Rejected</td><td>$2 turn, $10 day maxima; stale gate</td></tr>
+            <tr><td>Price telemetry</td><td>May supply estimate rates</td><td>Rejected</td><td>Informational; never gates a call</td></tr>
             <tr><td>MCP URL and timeout</td><td>Allowed</td><td>Allowed</td><td>URL must be loopback</td></tr>
             <tr><td>Agent/resource bounds</td><td>May lower</td><td>May lower</td><td>Compiled maxima</td></tr>
-            <tr><td>Extra filesystem roots</td><td>Rejected</td><td>Rejected</td><td>Exactly the selected project root</td></tr>
+            <tr><td>Extra filesystem roots</td><td>Absolute read-only paths</td><td>Rejected</td><td>Canonical containment + existing FS denials</td></tr>
             <tr><td><code>CLAUDE.local.md</code></td><td>May opt in</td><td>Cannot opt in</td><td>Project-local only</td></tr>
             <tr><td>Fallback docs / Skill roots</td><td>Allowed</td><td>Allowed</td><td>Canonical project containment</td></tr>
           </tbody>
         </table>
         <div class="cards two" style="margin-top:1rem">
           <article class="card"><span class="card-number">C</span><h3>Context reservation</h3><p>A conservative UTF-8 byte upper estimate covers instructions, conversation, tool schemas, and framing before output capacity is chosen.</p></article>
-          <article class="card"><span class="card-number">$</span><h3>Cost reservation</h3><p>Reserve the most expensive configured input class plus worst-case output. Record actual provider usage transactionally afterward.</p></article>
+          <article class="card"><span class="card-number">$</span><h3>Usage telemetry</h3><p>Record provider-reported tokens and optional estimated cost transactionally after the call. Never gate or resize requests by price.</p></article>
         </div>
       </div>
     </section>
@@ -238,6 +238,7 @@ CLAUDE.local.md       ← detected, off by default</div>
           </div>
           <div class="risk-ladder">
             <div class="risk-row read"><strong>Registered</strong><span><code>fs_list</code>, <code>fs_stat</code>, <code>fs_read</code>, <code>fs_glob</code>, <code>fs_search</code>.</span><em>read-only</em></div>
+            <div class="risk-row read"><strong>Roots</strong><span>The project root plus absolute roots supplied only by explicit owner config; all are listed in model context.</span><em>canonical</em></div>
             <div class="risk-row danger"><strong>Denied</strong><span>Traversal, symlink escapes, binaries, Unreal assets, common credentials, keys, excluded build/cache trees.</span><em>runtime</em></div>
             <div class="risk-row mutate"><strong>Bounded</strong><span>2 MiB file, 256 KiB result, 200 search/glob matches, common secret-pattern redaction.</span><em>maxima</em></div>
           </div>
@@ -352,7 +353,7 @@ handler throw → structured error</div>
           <article class="card"><span class="card-number">DB</span><h3>SQLite state</h3><p>Sessions, user/assistant/error events, provider replay state, approvals, operation JSON, and token/cost records live outside the project.</p></article>
           <article class="card"><span class="card-number">KEY</span><h3>Credential store</h3><p>Cloud project keys live in the OS keychain. <code class="inline">OPENAI_API_KEY</code> is a process-only fallback; no plaintext credential file is written.</p></article>
           <article class="card"><span class="card-number">RES</span><h3>Resume boundary</h3><p>A session resumes only for the exact <code class="inline">.uproject</code> path and provider profile that created it.</p></article>
-          <article class="card"><span class="card-number">USD</span><h3>Budget guardrail</h3><p>Pricing must exist and be fresh. Reserve before each provider call; aggregate actual use per turn and local day.</p></article>
+          <article class="card"><span class="card-number">USD</span><h3>Informational telemetry</h3><p>Aggregate reported tokens and optional estimated cost per turn and local day. Provider-side controls remain authoritative.</p></article>
           <article class="card"><span class="card-number">OS</span><h3>Confidentiality</h3><p>The application database may contain prompts, tool arguments, and provider replay material. OS permissions and disk protection are required.</p></article>
         </div>
         <div class="callout warn" style="margin-top:1rem"><strong>Local ledger ≠ billing authority.</strong><p>A local administrator can modify or delete it. Provider-side project quotas and alerts are the final spending control.</p></div>
@@ -365,7 +366,7 @@ handler throw → structured error</div>
           <div class="eyebrow">Layered automated evidence</div>
           <h2>Test the boundary,<br><span class="accent-text">then the package.</span></h2>
           <div class="risk-ladder">
-            <div class="risk-row read"><strong>Unit</strong><span>Parsers, policy, config trust, budgets, schemas, context, approvals, docs, checksums.</span><em>fast</em></div>
+            <div class="risk-row read"><strong>Unit</strong><span>Parsers, policy, config trust, usage telemetry, schemas, context, approvals, docs, checksums.</span><em>fast</em></div>
             <div class="risk-row read"><strong>Functional</strong><span>Discovery, filesystem, agent infra, providers, controller, persistence, doctor, OpenTUI.</span><em>integrated</em></div>
             <div class="risk-row mutate"><strong>E2E</strong><span>Packaged ELF, instruction conflict, untrusted config, real local-Qwen structured read.</span><em>binary</em></div>
             <div class="risk-row mutate"><strong>Live UE</strong><span>Opt-in runtime catalog audit plus one policy-controlled scene read.</span><em>Editor</em></div>
@@ -426,7 +427,7 @@ CI
             <div class="path">src/policy/</div><div class="purpose">UE manifest, classification, source/runtime audits, executor.</div>
             <div class="path">src/mcp/</div><div class="purpose">Streamable HTTP/SSE transport and nested gateway.</div>
             <div class="path">src/app/</div><div class="purpose">Assembly, manager, events, approvals, doctor, discovery.</div>
-            <div class="path">src/session/ + usage/</div><div class="purpose">SQLite persistence and conservative cost controls.</div>
+            <div class="path">src/session/ + usage/</div><div class="purpose">SQLite persistence and non-blocking usage/cost telemetry.</div>
             <div class="path">src/tui/ + src/cli.ts</div><div class="purpose">Interactive and headless product surfaces.</div>
           </div>
           <div class="hero-actions">

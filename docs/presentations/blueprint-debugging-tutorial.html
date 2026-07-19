@@ -79,7 +79,7 @@
         </div>
         <div class="cards">
           <article class="card"><span class="card-number">LLM</span><h3>Proposes</h3><p>Reads natural-language context, decides what evidence is missing, emits API-level structured calls, and synthesizes a diagnosis from returned facts.</p></article>
-          <article class="card"><span class="card-number">H</span><h3>Controls</h3><p>Assembles instructions, advertises schemas, reserves context/cost, validates JSON, enforces exact UE policy, records events, and runs calls serially.</p></article>
+          <article class="card"><span class="card-number">H</span><h3>Controls</h3><p>Assembles instructions, advertises schemas, bounds context/output, validates JSON, enforces exact UE policy, records usage, and runs calls serially.</p></article>
           <article class="card"><span class="card-number">UE</span><h3>Observes or changes</h3><p>Epic’s Editor-side MCP resolves assets and graphs. It executes only the nested tool identity and arguments forwarded by the harness.</p></article>
         </div>
         <div class="flow">
@@ -247,7 +247,7 @@ requireResolutionBeforeModelCreation()</div>
       <div class="slide-inner">
         <div class="section-heading">
           <div><div class="eyebrow">One logical envelope, two provider protocols</div><h2>Instructions + state + tools<br><span class="accent-text">make a model turn.</span></h2></div>
-          <p>Before every provider call, the harness estimates this entire envelope and reserves output capacity and worst-case configured cost.</p>
+          <p>Before every provider call, the harness estimates this entire envelope and chooses an output allowance that fits the configured context capacity.</p>
         </div>
         <table class="matrix">
           <thead><tr><th>Envelope part</th><th>First call in this session</th><th>How it evolves</th></tr></thead>
@@ -272,18 +272,18 @@ requireResolutionBeforeModelCreation()</div>
           <div class="eyebrow">Agentic means iterative tool use</div>
           <h2>The harness owns<br><span class="accent-text">the while loop.</span></h2>
           <div class="steps">
-            <div class="step"><span class="step-number">1</span><div><h3>Begin and reserve</h3><p>Add input, estimate instructions + state + schemas, check context, reserve worst-case cost.</p></div></div>
+            <div class="step"><span class="step-number">1</span><div><h3>Begin and bound</h3><p>Add input, estimate instructions + state + schemas, check context, and choose bounded output capacity.</p></div></div>
             <div class="step"><span class="step-number">2</span><div><h3>Ask the model</h3><p>Stream assistant text/reasoning events and collect only structured function calls.</p></div></div>
             <div class="step"><span class="step-number">3</span><div><h3>Route calls serially</h3><p>Validate each schema, enforce local or nested Unreal policy, execute, sanitize images, and persist audit events.</p></div></div>
             <div class="step"><span class="step-number">4</span><div><h3>Append results and repeat</h3><p>Submit structured outputs to the same provider session. The model now reasons over new evidence.</p></div></div>
-            <div class="step"><span class="step-number">5</span><div><h3>Terminate explicitly</h3><p>Stop on final assistant text, error, budget/context gate, denial, or iteration ceiling.</p></div></div>
+            <div class="step"><span class="step-number">5</span><div><h3>Terminate explicitly</h3><p>Stop on final assistant text, error, context/resource gate, denial, or iteration ceiling.</p></div></div>
           </div>
         </div>
         <div>
           <div class="tree">state = [expanded user request]
 
 while iteration &lt; ceiling:
-  reserve(estimate(system, state, tools))
+  fit_output(estimate(system, state, tools))
   response = provider.complete(system, state, tools)
   record(response.usage)
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAbsolute } from "node:path";
 
 const loopbackUrl = z.string().url().refine((value) => {
   const host = new URL(value).hostname;
@@ -9,6 +10,8 @@ const providerBase = z.object({
   baseUrl: loopbackUrl,
   model: z.string().min(1),
 });
+
+const absolutePath = z.string().min(1).refine(isAbsolute, "Read roots must be absolute paths");
 
 export const appConfigSchema = z.object({
   version: z.literal(1),
@@ -36,11 +39,6 @@ export const appConfigSchema = z.object({
     maxOutputTokens: z.number().int().min(256).max(8_192),
     maxContextTokens: z.number().int().min(4_096).max(131_072),
   }),
-  budgets: z.object({
-    maxTurnUsd: z.number().positive().max(2),
-    maxDayUsd: z.number().positive().max(10),
-    priceMaxAgeDays: z.number().int().min(1).max(30),
-  }),
   pricing: z.object({
     asOf: z.string().date(),
     models: z.record(z.string(), z.object({
@@ -54,9 +52,7 @@ export const appConfigSchema = z.object({
     maxFileBytes: z.number().int().min(1).max(2 * 1024 * 1024),
     maxResultBytes: z.number().int().min(1).max(256 * 1024),
     maxSearchMatches: z.number().int().min(1).max(200),
-    // Kept in version 1 so old configuration files receive an explicit error
-    // instead of silently widening the filesystem boundary.
-    additionalReadRoots: z.array(z.never()).length(0),
+    additionalReadRoots: z.array(absolutePath).max(8),
   }),
   infrastructure: z.object({
     maxInitialInstructionBytes: z.number().int().min(1_024).max(64 * 1024),
@@ -97,11 +93,6 @@ export const DEFAULT_CONFIG: AppConfig = {
     maxOperationsPerBatch: 20,
     maxOutputTokens: 8_192,
     maxContextTokens: 131_072,
-  },
-  budgets: {
-    maxTurnUsd: 2,
-    maxDayUsd: 10,
-    priceMaxAgeDays: 30,
   },
   pricing: {
     asOf: "2026-07-18",

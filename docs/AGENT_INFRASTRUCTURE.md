@@ -16,7 +16,7 @@ It also loads both `CLAUDE.md` and `.claude/CLAUDE.md` when present. A line cont
 
 Applicable AGENTS and CLAUDE documents have equal project authority. A narrow detector catches direct `always`/`never` and equivalent positive/negative conflicts at the same scope. Interactive users see both exact directives and choose one; that resolution is recorded explicitly in the system context. Headless use stops before contacting a model. The detector is intentionally conservative and is not a general natural-language theorem prover.
 
-Compiled security rules outrank all project instructions. No Markdown content can grant a shell, filesystem writes, new MCP operations, more budget, or network access.
+Compiled security rules outrank all project instructions. No Markdown content can grant a shell, filesystem writes, new MCP operations, broader read roots, or network access.
 
 ## Skills
 

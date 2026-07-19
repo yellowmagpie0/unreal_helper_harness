@@ -4,7 +4,7 @@ Configuration version 1 has two deliberately different trust levels.
 
 ## Owner configuration
 
-An explicit `--config /secure/path/owner.json` is owner-controlled and may choose the loopback model, cloud model, credential identifier, verified price table, budgets, and bounded runtime values. It still cannot enable remote MCP/local-model URLs, redirect the OpenAI endpoint, increase compiled maxima, or add filesystem roots.
+An explicit `--config /secure/path/owner.json` is owner-controlled and may choose the loopback model, cloud model, credential identifier, optional price telemetry, absolute read-only source roots, and bounded runtime values. It still cannot enable remote MCP/local-model URLs, redirect the OpenAI endpoint, or increase compiled resource maxima.
 
 Example:
 
@@ -20,10 +20,10 @@ Example:
       "model": "gpt-5.6-terra"
     }
   },
-  "budgets": {
-    "maxTurnUsd": 1,
-    "maxDayUsd": 5,
-    "priceMaxAgeDays": 14
+  "filesystem": {
+    "additionalReadRoots": [
+      "/opt/UnrealEngine"
+    ]
   },
   "pricing": {
     "asOf": "2026-07-18",
@@ -39,9 +39,11 @@ Example:
 }
 ```
 
-The model name and numbers illustrate the initially requested deployment target; verify availability and every rate against the provider before use. They are not a future pricing guarantee. If the selected model has no price entry, the request is rejected. Nonzero pricing older than `priceMaxAgeDays` is rejected unless the owner passes `--acknowledge-stale-pricing`. The acknowledgement bypasses only the age check, not the turn/day ceilings.
+The model name and numbers illustrate the initially requested deployment target; they are not a future availability or pricing guarantee. Pricing is optional telemetry for `/cost` and the local usage ledger. Missing or stale pricing never rejects, resizes, or otherwise changes a model request; an unknown model records a zero-dollar estimate. Configure spending limits, quotas, and alerts with the model provider or local inference service.
 
-The compiled ceilings are 16 model iterations, 20 Unreal operations per batch, 8,192 output tokens per model request, 131,072 context tokens, US$2 per turn, and US$10 per local calendar day. Config can lower them but cannot raise them. Before each request, the harness makes a conservative tokenizer-independent context estimate and reserves the most expensive configured input class plus worst-case output; it records provider-reported use afterward. Provider-side project limits remain the authoritative defense against local database tampering or inaccurate prices.
+The compiled resource ceilings are 16 model iterations, 20 Unreal operations per batch, 8,192 output tokens per model request, and 131,072 context tokens. Config can lower them but cannot raise them. Before each request, the harness makes a conservative tokenizer-independent context estimate and selects an output allowance that fits. It records provider-reported use afterward without enforcing a monetary ceiling.
+
+Each `filesystem.additionalReadRoots` entry must be an absolute existing path. The harness canonicalizes it, advertises it to the model as an owner-approved read-only root, and applies the same no-write, secret, binary, size, and symlink restrictions used for project files. For an Unreal source checkout, point at the checkout containing `Engine`, for example `/home/alice/UnrealEngine`.
 
 ## Project configuration
 
@@ -52,7 +54,7 @@ When no `--config` is supplied, the harness looks for `.unreal-helper.json` at t
 - tune project instruction byte/depth/catalog bounds;
 - add fallback instruction filenames or extra project-local Skill roots.
 
-It may not contain provider, pricing, or budget settings; enable `CLAUDE.local.md`; or add filesystem roots. Unknown keys are rejected rather than ignored.
+It may not contain provider or pricing settings; enable `CLAUDE.local.md`; or add filesystem roots. Unknown keys are rejected rather than ignored.
 
 Example:
 

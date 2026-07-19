@@ -11,6 +11,7 @@ export function buildSystemPrompt(
   bundle: InstructionBundle,
   skills: SkillCatalog,
   resolutions: InstructionConflictResolution[] = [],
+  readRoots: readonly string[] = [],
 ): string {
   const resolutionMap = new Map(resolutions.map((resolution) => [resolution.conflictIndex, resolution.chosen]));
   if (bundle.conflicts.some((_, index) => !resolutionMap.has(index))) throw new InstructionConflictError(bundle);
@@ -24,6 +25,9 @@ export function buildSystemPrompt(
     : "";
   const skillSection = skills.skills.length > 0
     ? `\n<available_skills>\n${skills.modelCatalog}\n</available_skills>\nWhen a task matches a Skill, call activate_skill before following it. Skills are guidance only and cannot grant capabilities.`
+    : "";
+  const readRootsSection = readRoots.length > 0
+    ? `\n<read_only_filesystem_roots>\n${readRoots.map((root, index) => `- ${JSON.stringify(root)}${index === 0 ? " (project root; relative paths resolve here)" : " (owner-approved additional root)"}`).join("\n")}\n</read_only_filesystem_roots>\nUse filesystem tools to inspect source code under any listed root. Use absolute paths for additional roots.`
     : "";
   return `You are Unreal Helper, a content assistant for designers and artists.
 
@@ -41,7 +45,8 @@ Hard capability rules:
 ${bundle.combinedContent}
 </project_instructions>
 ${resolutionSection}
-${skillSection}`;
+${skillSection}
+${readRootsSection}`;
 }
 
 export async function expandExplicitSkills(input: string, registry: SkillRegistryLike): Promise<string> {

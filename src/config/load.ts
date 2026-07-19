@@ -34,7 +34,7 @@ const projectConfigSchema = z.object({
   version: z.literal(1).optional(),
   mcp: appConfigSchema.shape.mcp.partial().strict().optional(),
   agent: appConfigSchema.shape.agent.partial().strict().optional(),
-  filesystem: appConfigSchema.shape.filesystem.partial().strict().optional(),
+  filesystem: appConfigSchema.shape.filesystem.omit({ additionalReadRoots: true }).partial().strict().optional(),
   infrastructure: appConfigSchema.shape.infrastructure.partial().extend({
     includeClaudeLocal: z.literal(false).optional(),
   }).strict().optional(),
@@ -44,7 +44,7 @@ const projectConfigSchema = z.object({
  * Merge automatically discovered, repository-controlled configuration.
  *
  * Project files may select a loopback MCP endpoint and reduce bounded work or
- * result sizes. They cannot select model endpoints, alter prices/budgets,
+ * result sizes. They cannot select model endpoints, alter price telemetry,
  * expose CLAUDE.local.md, or add filesystem roots. Those settings require an
  * owner-supplied --config file.
  */

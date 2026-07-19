@@ -22,7 +22,6 @@ import { createInterface } from "node:readline/promises";
 interface CommonOptions {
   profile: "local" | "cloud";
   config?: string;
-  acknowledgeStalePricing?: boolean;
   json?: boolean;
 }
 
@@ -47,7 +46,6 @@ export function createProgram(): Command {
     .option("--config <path>", "Additional JSON configuration file")
     .option("--prompt <text>", "Run one prompt without the full-screen TUI")
     .option("--json", "Emit one machine-readable result for --prompt", false)
-    .option("--acknowledge-stale-pricing", "Allow cloud use with a price table older than its configured maximum", false)
     .action(async (project: string, options: CommonOptions & { prompt?: string }) => {
       const { selection, config } = await effectiveProjectConfig(project, options.config);
       const events = new ModelEventBus();
@@ -59,7 +57,6 @@ export function createProgram(): Command {
           profile: options.profile,
           approvals: new ConsoleApprovalProvider(),
           events,
-          acknowledgeStalePricing: options.acknowledgeStalePricing ?? false,
         });
         let streamed = false;
         const unsubscribe = events.subscribe((event) => {
@@ -102,7 +99,6 @@ export function createProgram(): Command {
         profile: options.profile,
         approvals,
         events,
-        acknowledgeStalePricing: options.acknowledgeStalePricing ?? false,
       });
       await runTui(new ManagerTuiBackend(manager), approvals, events);
     });

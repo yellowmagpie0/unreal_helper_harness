@@ -68,8 +68,8 @@ function demoBackend(events: ModelEventBus): TuiBackend {
     listSessions() {
       return [{ id: "d9cb9fd4-demo", projectPath: "/projects/DemoGame/DemoGame.uproject", provider: "local", createdAt: "today", updatedAt: "2 minutes ago" }];
     },
-    budgetStatus() {
-      return { turnId: "demo-turn", turnSpentUsd: 0, daySpentUsd: 0, turnRemainingUsd: 2, dayRemainingUsd: 10 };
+    usageStatus() {
+      return { turnId: "demo-turn", turnCostUsd: 0, dayCostUsd: 0 };
     },
     async switchProfile() {},
     close() {},

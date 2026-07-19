@@ -21,7 +21,7 @@ import { LocalChatProvider } from "../providers/local-chat.ts";
 import { OpenAIResponsesProvider } from "../providers/openai-responses.ts";
 import type { ModelEvent, ModelProvider } from "../providers/types.ts";
 import { SessionStore, type StoredEvent, type StoredSession } from "../session/store.ts";
-import { BudgetManager } from "../usage/budget.ts";
+import { UsageTracker } from "../usage/tracker.ts";
 import type { ProjectSelection } from "./project.ts";
 import { AuditedApprovalProvider } from "./approvals.ts";
 
@@ -33,7 +33,6 @@ export interface HarnessOptions {
   credentials?: CredentialStore;
   onEvent?: (event: ModelEvent) => void;
   stateDatabasePath?: string;
-  acknowledgeStalePricing?: boolean;
   instructionConflictResolutions?: InstructionConflictResolution[];
 }
 
@@ -44,7 +43,7 @@ export class UnrealHelperHarness {
   readonly store: SessionStore;
   private current: StoredSession;
   private loop: AgentLoop;
-  private budget: BudgetManager;
+  private usage: UsageTracker;
   private readonly provider: ModelProvider;
   private readonly router: ToolRouter;
   private readonly prompt: string;
@@ -61,7 +60,7 @@ export class UnrealHelperHarness {
     provider: ModelProvider;
     router: ToolRouter;
     prompt: string;
-    budget: BudgetManager;
+    usage: UsageTracker;
     loop: AgentLoop;
     auditSessionRef: { value: string };
   }) {
@@ -74,18 +73,22 @@ export class UnrealHelperHarness {
     this.provider = value.provider;
     this.router = value.router;
     this.prompt = value.prompt;
-    this.budget = value.budget;
+    this.usage = value.usage;
     this.loop = value.loop;
     this.auditSessionRef = value.auditSessionRef;
   }
 
   static async create(options: HarnessOptions): Promise<UnrealHelperHarness> {
-    const fs = await ReadOnlyFsService.create({ roots: [options.selection.projectRoot], ...options.config.filesystem });
+    const { additionalReadRoots, ...filesystemOptions } = options.config.filesystem;
+    const fs = await ReadOnlyFsService.create({
+      ...filesystemOptions,
+      roots: [options.selection.projectRoot, ...additionalReadRoots],
+    });
     const instructionLoader = new InstructionLoader(options.selection.projectRoot, fs, options.config.infrastructure);
     const instructions = await instructionLoader.load(options.selection.projectDirectory);
     const registry = new SkillRegistry(options.selection.projectRoot, fs, options.config.infrastructure);
     const skills = await registry.discover(options.selection.projectDirectory);
-    const prompt = buildSystemPrompt(instructions, skills, options.instructionConflictResolutions);
+    const prompt = buildSystemPrompt(instructions, skills, options.instructionConflictResolutions, fs.roots);
     const appPaths = resolveAppPaths();
     const databasePath = options.stateDatabasePath ?? join(appPaths.stateDir, "sessions.db");
     const store = await SessionStore.open(databasePath);
@@ -105,22 +108,21 @@ export class UnrealHelperHarness {
       ...createSkillTools(registry),
       ...createUnrealTools(executor),
     ]);
-    const budget = new BudgetManager(
+    const usage = new UsageTracker(
       store,
       current.id,
       options.config.providers[options.profile].model,
-      options.config,
+      options.config.pricing,
       () => new Date(),
-      options.acknowledgeStalePricing ?? false,
     );
     const loop = new AgentLoop(provider, prompt, router, {
       maxIterations: options.config.agent.maxIterations,
       maxOutputTokens: options.config.agent.maxOutputTokens,
       maxContextTokens: options.config.agent.maxContextTokens,
-      budget,
+      usage,
       ...(options.onEvent ? { onEvent: options.onEvent } : {}),
     });
-    return new UnrealHelperHarness({ options, instructions, skills, registry, store, current, provider, router, prompt, budget, loop, auditSessionRef });
+    return new UnrealHelperHarness({ options, instructions, skills, registry, store, current, provider, router, prompt, usage, loop, auditSessionRef });
   }
 
   get session(): StoredSession {
@@ -152,7 +154,7 @@ export class UnrealHelperHarness {
   newSession(): StoredSession {
     this.current = this.store.createSession(this.options.selection.projectFile, this.options.profile);
     this.auditSessionRef.value = this.current.id;
-    this.budget = this.createBudget(this.current.id);
+    this.usage = this.createUsageTracker(this.current.id);
     this.loop = this.createLoop();
     return this.current;
   }
@@ -166,7 +168,7 @@ export class UnrealHelperHarness {
     const state = [...events].reverse().find((event) => event.type === "provider_state")?.payload;
     this.current = session;
     this.auditSessionRef.value = session.id;
-    this.budget = this.createBudget(session.id);
+    this.usage = this.createUsageTracker(session.id);
     this.loop = this.createLoop(Array.isArray(state) ? state : undefined);
     return events;
   }
@@ -175,22 +177,21 @@ export class UnrealHelperHarness {
     return this.store.listSessions(this.options.selection.projectFile);
   }
 
-  budgetStatus() {
-    return this.budget.status();
+  usageStatus() {
+    return this.usage.status();
   }
 
   close(): void {
     this.store.close();
   }
 
-  private createBudget(sessionId: string): BudgetManager {
-    return new BudgetManager(
+  private createUsageTracker(sessionId: string): UsageTracker {
+    return new UsageTracker(
       this.store,
       sessionId,
       this.options.config.providers[this.options.profile].model,
-      this.options.config,
+      this.options.config.pricing,
       () => new Date(),
-      this.options.acknowledgeStalePricing ?? false,
     );
   }
 
@@ -199,7 +200,7 @@ export class UnrealHelperHarness {
       maxIterations: this.options.config.agent.maxIterations,
       maxOutputTokens: this.options.config.agent.maxOutputTokens,
       maxContextTokens: this.options.config.agent.maxContextTokens,
-      budget: this.budget,
+      usage: this.usage,
       ...(this.options.onEvent ? { onEvent: this.options.onEvent } : {}),
     }, state);
   }

@@ -230,7 +230,7 @@ Use $material-review to inspect /Game/Art/Materials/M_Glow</code></div>
       </div>
     </section>
 
-    <section class="slide" id="sessions" data-title="Sessions, models, and cost" data-kicker="10 · Control panel">
+    <section class="slide" id="sessions" data-title="Sessions, models, and usage" data-kicker="10 · Control panel">
       <div class="slide-inner two-column">
         <div>
           <div class="eyebrow">Slash-command control panel</div>
@@ -241,7 +241,7 @@ Use $material-review to inspect /Game/Art/Materials/M_Glow</code></div>
               <tr><td><code>/resume</code></td><td>List saved sessions; add an ID to restore one.</td></tr>
               <tr><td><code>/model local</code></td><td>Use the private loopback llama.cpp profile.</td></tr>
               <tr><td><code>/model cloud</code></td><td>Use the owner-configured cloud model in a new harness session.</td></tr>
-              <tr><td><code>/cost</code></td><td>Show recorded cost for this turn and local calendar day.</td></tr>
+              <tr><td><code>/cost</code></td><td>Show an informational recorded estimate; it never limits a request.</td></tr>
               <tr><td><code>/tools</code></td><td>List the small outer tool surface visible to the model.</td></tr>
               <tr><td><code>/clear</code></td><td>Clear the visible transcript only; it does not delete saved state.</td></tr>
             </tbody>
@@ -256,10 +256,10 @@ Use $material-review to inspect /Game/Art/Materials/M_Glow</code></div>
           <div class="stats">
             <div class="stat"><strong>16</strong><span>max iterations</span></div>
             <div class="stat"><strong>20</strong><span>max batch ops</span></div>
-            <div class="stat"><strong>$2</strong><span>turn ceiling</span></div>
-            <div class="stat"><strong>$10</strong><span>daily ceiling</span></div>
+            <div class="stat"><strong>8,192</strong><span>max output tokens</span></div>
+            <div class="stat"><strong>131k</strong><span>max context tokens</span></div>
           </div>
-          <p class="speaker-note">These are compiled maxima. An owner config can lower them. Provider-side quotas remain the final spending authority.</p>
+          <p class="speaker-note">These are resource-safety maxima. The harness does not enforce a monetary ceiling; provider-side quotas and local inference controls are authoritative.</p>
         </div>
       </div>
     </section>
@@ -275,8 +275,8 @@ Use $material-review to inspect /Game/Art/Materials/M_Glow</code></div>
           <article class="card"><span class="card-number">02</span><h3>Instruction conflict</h3><p>The interactive CLI shows both equal-authority directives. Choose which one applies; unattended mode stops.</p></article>
           <article class="card"><span class="card-number">03</span><h3>Local model did not call a tool</h3><p>Run <code class="inline">doctor</code>. The model or chat template must support real structured tool calls, not tool-shaped prose.</p></article>
           <article class="card"><span class="card-number">04</span><h3>Unreal catalog drift</h3><p>Stop and notify the harness owner. A changed Epic MCP catalog requires an engineer to review and recompile policy.</p></article>
-          <article class="card"><span class="card-number">05</span><h3>Path or file denied</h3><p>The target may be outside the project, an Unreal binary, a secret-like name, a symlink escape, or over the size bound.</p></article>
-          <article class="card"><span class="card-number">06</span><h3>Budget or context exhausted</h3><p>Start a focused session, reduce requested scope, or ask the owner to review safe limits and current pricing.</p></article>
+          <article class="card"><span class="card-number">05</span><h3>Path or file denied</h3><p>The target may be outside the project and owner-approved roots, an Unreal asset/binary, a secret-like name, a symlink escape, or over the size bound.</p></article>
+          <article class="card"><span class="card-number">06</span><h3>Context capacity exhausted</h3><p>Start a focused session, reduce requested scope, or ask the owner to review the configured resource limits.</p></article>
         </div>
         <div class="command"><code>unreal-helper doctor /work/MyGame/MyGame.uproject</code></div>
       </div>

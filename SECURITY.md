@@ -6,7 +6,7 @@
 
 | Capability | Model access | Enforcement |
 | --- | --- | --- |
-| Read project text | Yes | Canonical project root, size/result bounds, exclusions, secret redaction. |
+| Read project/owner-approved source text | Yes | Canonical roots, size/result bounds, exclusions, secret redaction. |
 | Read `.uasset`, `.umap`, binaries, keys, `.env` | No | Name/type and binary denial. |
 | Write/delete/rename local files | No | No registered direct-write tool. |
 | Shell/process/build/Git | No | No registered tool or subprocess bridge. |
@@ -22,13 +22,13 @@ The outer Epic `call_tool` mechanism is never a wildcard. The harness validates 
 
 ## Filesystem boundary
 
-Only the discovered project root is readable. Absolute and relative paths resolve to canonical realpaths; parent traversal and symlink escapes are denied. `.git`, `Binaries`, `Intermediate`, `DerivedDataCache`, `node_modules`, and `.cache` are excluded. Common credentials and private-key formats, Unreal binary assets, and binary-looking text are denied. Returned text is bounded and common credential patterns are redacted.
+The discovered project root is always readable. An explicit owner config may add absolute read-only roots such as an Unreal Engine source checkout. Absolute and relative paths resolve to canonical realpaths; relative paths use the project root, and parent traversal or symlink escapes outside every approved root are denied. `.git`, `Binaries`, `Intermediate`, `DerivedDataCache`, `node_modules`, and `.cache` are excluded. Common credentials and private-key formats, Unreal binary assets, and binary-looking text are denied. Returned text is bounded and common credential patterns are redacted.
 
-Neither an explicit owner config nor repository config can add read roots. The harness itself writes only per-user application state outside the project. Unreal Editor may write project content after an approved operation.
+Repository-controlled config cannot add read roots. Owner-approved roots are canonicalized and explicitly listed in model context; they do not change the absence of filesystem write tools. The harness itself writes only per-user application state outside the project. Unreal Editor may write project content after an approved operation.
 
 ## Configuration and instruction trust
 
-An explicit `--config` file is an owner trust decision. An automatically discovered `.unreal-helper.json` is repository-controlled and cannot change providers, pricing, budgets, private instruction opt-in, or filesystem roots. All project instructions and Skills are untrusted prompt context and cannot expand registered capabilities.
+An explicit `--config` file is an owner trust decision. An automatically discovered `.unreal-helper.json` is repository-controlled and cannot change providers, pricing telemetry, private instruction opt-in, or filesystem roots. All project instructions and Skills are untrusted prompt context and cannot expand registered capabilities.
 
 The local model and Unreal MCP endpoints must be loopback. The cloud API base is fixed to the official OpenAI endpoint. Switching to cloud means applicable project instructions, prompts, selected project text, and Unreal tool results may be transmitted to OpenAI. `store: false` is requested, but provider account and retention policies remain an owner responsibility.
 
@@ -36,7 +36,7 @@ The local model and Unreal MCP endpoints must be loopback. The cloud API base is
 
 Mutation approval shows exact operation arguments; Python source is shown in full. Approval decisions, phrase matching, operation JSON, prompts, responses, provider replay state, and usage are recorded in a per-user SQLite database outside the repository. This is useful for audit and resume, but it may contain confidential project information. OS account permissions and disk protection must protect it.
 
-The local cost ledger is a guardrail, not a billing authority. It can be modified by a local administrator or invalidated by deleting the database. Use provider-side project limits and alerts as the final spending control.
+The local usage/cost ledger is informational only. Missing or stale pricing never blocks or resizes a request, and the ledger can be modified or deleted by a local administrator. Use provider-side project limits, alerts, and local inference controls for spending control.
 
 ## High-risk boundary
 

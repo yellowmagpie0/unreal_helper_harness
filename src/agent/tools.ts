@@ -31,7 +31,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_list",
-        description: "List a project directory. This tool cannot create, modify, or delete files.",
+        description: "List a directory within an approved read-only root. This tool cannot create, modify, or delete files.",
         parameters: strictObject({ path: { type: "string", description: "Project-relative or approved absolute directory" } }, ["path"]),
       },
       validate: validator(optionalPathSchema),
@@ -40,7 +40,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_stat",
-        description: "Inspect metadata for an approved project path.",
+        description: "Inspect metadata for a path within an approved read-only root.",
         parameters: strictObject({ path: { type: "string" } }, ["path"]),
       },
       validate: validator(pathSchema),
@@ -49,7 +49,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_read",
-        description: "Read bounded, redacted text from an approved project file. Binary assets and secrets are denied.",
+        description: "Read bounded, redacted text from a file within an approved read-only root. Binary assets and secrets are denied.",
         parameters: strictObject({
           path: { type: "string", description: "Project-relative or approved absolute text-file path" },
           offset: { type: ["integer", "null"], minimum: 0, description: "Character offset; use 0 to start at the beginning" },
@@ -62,7 +62,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_glob",
-        description: "Find project paths matching a bounded relative glob.",
+        description: "Find paths matching a bounded relative glob under an approved read-only root.",
         parameters: strictObject({ pattern: { type: "string" }, root: { type: "string" } }, ["pattern", "root"]),
       },
       validate: validator(z.object({ pattern: z.string().min(1), root: z.string().default(".") })),
@@ -71,7 +71,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
     {
       definition: {
         name: "fs_search",
-        description: "Search approved project text without modifying files.",
+        description: "Search text under an approved read-only root without modifying files.",
         parameters: strictObject({ query: { type: "string" }, root: { type: "string" } }, ["query", "root"]),
       },
       validate: validator(z.object({ query: z.string().min(1), root: z.string().default(".") })),

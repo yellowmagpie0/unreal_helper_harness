@@ -18,13 +18,14 @@ export async function runDoctor(config: AppConfig, selection?: ProjectSelection)
   const checks: DoctorCheck[] = [];
   if (selection) {
     try {
-      const fs = await ReadOnlyFsService.create({ roots: [selection.projectRoot], ...config.filesystem });
+      const { additionalReadRoots, ...filesystemOptions } = config.filesystem;
+      const fs = await ReadOnlyFsService.create({ ...filesystemOptions, roots: [selection.projectRoot, ...additionalReadRoots] });
       const instructions = await new InstructionLoader(selection.projectRoot, fs, config.infrastructure).load(selection.projectDirectory);
       const skills = await new SkillRegistry(selection.projectRoot, fs, config.infrastructure).discover(selection.projectDirectory);
       checks.push({
         name: "project-infrastructure",
         ok: instructions.conflicts.length === 0,
-        detail: `${instructions.documents.length} instruction files, ${skills.skills.length} Skills, ${instructions.conflicts.length} conflicts`,
+        detail: `${instructions.documents.length} instruction files, ${skills.skills.length} Skills, ${instructions.conflicts.length} conflicts, ${fs.roots.length} read roots`,
       });
     } catch (error) {
       checks.push({ name: "project-infrastructure", ok: false, detail: error instanceof Error ? error.message : String(error) });

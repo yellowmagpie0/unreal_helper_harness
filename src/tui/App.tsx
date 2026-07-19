@@ -106,8 +106,8 @@ export function HarnessTui(props: HarnessTuiProps) {
       case "instructions": append("system", props.backend.instructions.documents.map((document) => `${document.kind} ${document.path} ${document.sha256.slice(0, 12)}`).join("\n") || "No project instructions."); return true;
       case "skills": append("system", props.backend.skills.skills.map((skill) => `${skill.id} [${skill.compatibility}] ${skill.description}`).join("\n") || "No project Skills."); return true;
       case "cost": {
-        const cost = props.backend.budgetStatus();
-        append("system", `Turn $${cost.turnSpentUsd.toFixed(4)} / day $${cost.daySpentUsd.toFixed(4)}`);
+        const usage = props.backend.usageStatus();
+        append("system", `Recorded estimate: turn $${usage.turnCostUsd.toFixed(4)} / day $${usage.dayCostUsd.toFixed(4)}. Informational only; no harness spending limit is enforced.`);
         return true;
       }
       case "doctor": append("system", "Run `unreal-helper doctor <project>` for connectivity and structured-tool diagnostics."); return true;

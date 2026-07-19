@@ -38,5 +38,7 @@ describe("operator documentation", () => {
     expect(infrastructure).toContain("does not ship game-specific instructions");
     expect(infrastructure).toContain("No Markdown content can grant a shell");
     expect(security).toContain("No registered direct-write tool");
+    expect(security).toContain("Owner-approved roots are canonicalized");
+    expect(security).toContain("Missing or stale pricing never blocks or resizes a request");
   });
 });
