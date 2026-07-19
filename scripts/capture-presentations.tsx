@@ -195,7 +195,7 @@ async function writePng(name: string, frame: CapturedFrame, title: string): Prom
 
 async function captureWelcome(): Promise<void> {
   const events = new ModelEventBus();
-  const setup = await testRender(() => <HarnessTui backend={demoBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight, otherModifiersMode: true });
+  const setup = await testRender(() => <HarnessTui backend={demoBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight });
   await setup.flush();
   await writePng("tui-welcome", setup.captureSpans(), "Unreal Helper — ready");
   setup.renderer.destroy();
@@ -203,10 +203,10 @@ async function captureWelcome(): Promise<void> {
 
 async function captureConversation(): Promise<void> {
   const events = new ModelEventBus();
-  const setup = await testRender(() => <HarnessTui backend={demoBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight, otherModifiersMode: true });
+  const setup = await testRender(() => <HarnessTui backend={demoBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight });
   await setup.flush();
   await setup.mockInput.typeText("Which assets reference /Game/Art/Materials/M_Glow?");
-  setup.mockInput.pressEnter({ ctrl: true });
+  setup.mockInput.pressKey("s", { ctrl: true });
   await setup.waitForFrame((frame) => frame.includes("L_Downtown_Persistent"));
   await writePng("tui-query-result", setup.captureSpans(), "Unreal Helper — evidence-backed query");
   setup.renderer.destroy();
@@ -214,10 +214,10 @@ async function captureConversation(): Promise<void> {
 
 async function captureInfrastructure(): Promise<void> {
   const events = new ModelEventBus();
-  const setup = await testRender(() => <HarnessTui backend={demoBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight, otherModifiersMode: true });
+  const setup = await testRender(() => <HarnessTui backend={demoBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight });
   await setup.flush();
   await setup.mockInput.typeText("/skills");
-  setup.mockInput.pressEnter({ ctrl: true });
+  setup.mockInput.pressKey("s", { ctrl: true });
   await setup.waitForFrame((frame) => frame.includes("agents:material-review"));
   await writePng("tui-skills", setup.captureSpans(), "Unreal Helper — project Skills");
   setup.renderer.destroy();
@@ -248,10 +248,10 @@ async function captureApproval(): Promise<void> {
 
 async function captureBlueprintInstructions(): Promise<void> {
   const events = new ModelEventBus();
-  const setup = await testRender(() => <HarnessTui backend={blueprintDebugBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight, otherModifiersMode: true });
+  const setup = await testRender(() => <HarnessTui backend={blueprintDebugBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight });
   await setup.flush();
   await setup.mockInput.typeText("/instructions");
-  setup.mockInput.pressEnter({ ctrl: true });
+  setup.mockInput.pressKey("s", { ctrl: true });
   await setup.waitForFrame((frame) => frame.includes("BlueprintDebugging.md"));
   await writePng("tui-blueprint-instructions", setup.captureSpans(), "Unreal Helper — assembled project instructions");
   setup.renderer.destroy();
@@ -259,10 +259,10 @@ async function captureBlueprintInstructions(): Promise<void> {
 
 async function captureBlueprintDebug(): Promise<void> {
   const events = new ModelEventBus();
-  const setup = await testRender(() => <HarnessTui backend={blueprintDebugBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight, otherModifiersMode: true });
+  const setup = await testRender(() => <HarnessTui backend={blueprintDebugBackend(events)} approvals={new ApprovalCoordinator()} events={events} />, { width: terminalWidth, height: terminalHeight });
   await setup.flush();
   await setup.mockInput.typeText("Use $blueprint-debug. BP_AutoDoor opens, but stays open when the last player leaves. Diagnose only; do not modify.");
-  setup.mockInput.pressEnter({ ctrl: true });
+  setup.mockInput.pressKey("s", { ctrl: true });
   await setup.waitForFrame((frame) => frame.includes("Expected: close when OccupantCount == 0"));
   await writePng("tui-blueprint-debug", setup.captureSpans(), "Unreal Helper — Blueprint diagnosis");
   setup.renderer.destroy();

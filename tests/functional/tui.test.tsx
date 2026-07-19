@@ -28,7 +28,7 @@ function backend(): TuiBackend {
 }
 
 describe("OpenTUI interface", () => {
-  test("submits multiline prompts with the documented Ctrl+Enter binding", async () => {
+  test("submits multiline prompts with Ctrl+S on a legacy terminal", async () => {
     const source = backend();
     let received = "";
     source.ask = async (input) => {
@@ -37,7 +37,27 @@ describe("OpenTUI interface", () => {
     };
     const setup = await testRender(() => (
       <HarnessTui backend={source} approvals={new ApprovalCoordinator()} events={new ModelEventBus()} />
-    ), { width: 110, height: 32, otherModifiersMode: true });
+    ), { width: 110, height: 32 });
+    await setup.flush();
+    await setup.mockInput.typeText("Inspect this");
+    setup.mockInput.pressEnter();
+    await setup.mockInput.typeText("level");
+    setup.mockInput.pressKey("s", { ctrl: true });
+    await setup.waitFor(() => received.length > 0);
+    expect(received).toBe("Inspect this\nlevel");
+    setup.renderer.destroy();
+  });
+
+  test("retains Ctrl+Enter submit on terminals with enhanced keyboard reporting", async () => {
+    const source = backend();
+    let received = "";
+    source.ask = async (input) => {
+      received = input;
+      return { text: "submitted", iterations: 1, usage: { inputTokens: 1, cachedInputTokens: 0, cacheWriteTokens: 0, outputTokens: 1, reasoningTokens: 0 }, state: [] };
+    };
+    const setup = await testRender(() => (
+      <HarnessTui backend={source} approvals={new ApprovalCoordinator()} events={new ModelEventBus()} />
+    ), { width: 110, height: 32, kittyKeyboard: true });
     await setup.flush();
     await setup.mockInput.typeText("Inspect this level");
     setup.mockInput.pressEnter({ ctrl: true });

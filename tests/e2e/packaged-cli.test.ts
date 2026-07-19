@@ -18,6 +18,44 @@ describe("packaged CLI", () => {
     expect(await new Response(process.stderr).text()).toBe("");
   });
 
+  test("submits a TUI command with Ctrl+S through a legacy pseudo-terminal", async () => {
+    const root = await mkdtemp(join(tmpdir(), "unreal-helper-tui-e2e-"));
+    temporaryPaths.push(root);
+    const projectFile = join(root, "TuiGame.uproject");
+    await Bun.write(projectFile, "{}\n");
+
+    const decoder = new TextDecoder();
+    let output = "";
+    const child = Bun.spawn([binary, projectFile], {
+      env: { ...process.env, TERM: "xterm-256color", XDG_DATA_HOME: join(root, "state") },
+      terminal: {
+        cols: 122,
+        rows: 38,
+        data(_terminal, data) {
+          output += decoder.decode(data, { stream: true });
+        },
+      },
+    });
+    const terminal = child.terminal;
+    if (!terminal) throw new Error("Bun did not create the requested pseudo-terminal");
+
+    try {
+      const readyDeadline = Date.now() + 5_000;
+      while (!output.includes("Ctrl+S send") && Date.now() < readyDeadline) await Bun.sleep(25);
+      expect(output).toContain("Ctrl+S send");
+
+      terminal.write("/quit\u0013");
+      const exitCode = await Promise.race([
+        child.exited,
+        Bun.sleep(5_000).then(() => undefined),
+      ]);
+      expect(exitCode, output).toBe(0);
+    } finally {
+      if (child.exitCode === null) child.kill();
+      terminal.close();
+    }
+  }, 15_000);
+
   test("blocks unresolved project-instruction conflicts before contacting a model", async () => {
     const root = await mkdtemp(join(tmpdir(), "unreal-helper-conflict-e2e-"));
     temporaryPaths.push(root);

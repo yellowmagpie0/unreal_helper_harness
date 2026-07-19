@@ -15,7 +15,7 @@ When several `.uproject` files are found, the harness stops and prints the candi
 
 ## Interactive terminal
 
-The full-screen interface streams the assistant response and displays structured tool calls. Submit a multiline prompt with Ctrl+Enter. Ctrl+C cancels an active turn; press it while idle to quit.
+The full-screen interface streams the assistant response and displays structured tool calls. Enter inserts a newline and Ctrl+S submits the prompt. Ctrl+Enter also submits when the terminal reports modified Enter keys through an enhanced keyboard protocol; some terminals, including Konsole versions affected by its modified-Enter bug, send the same bytes for Ctrl+Enter and Enter. Ctrl+C cancels an active turn; press it while idle to quit.
 
 Commands:
 

@@ -186,13 +186,14 @@ export function HarnessTui(props: HarnessTuiProps) {
           focused={!busy() || Boolean(pending())}
           placeholder={pending() ? "Approval response" : "Ask about the project…"}
           keyBindings={[
+            { name: "s", ctrl: true, action: "submit" },
             { name: "return", ctrl: true, action: "submit" },
             { name: "kpenter", ctrl: true, action: "submit" },
           ]}
           onSubmit={submit}
         />
       </box>
-      <text fg="#7f8997">Ctrl+Enter send · Ctrl+C cancel/quit · /new /resume /model /tools /instructions /skills /cost /clear /quit</text>
+      <text fg="#7f8997">Ctrl+S send · Enter newline · Ctrl+C cancel/quit · /new /resume /model /tools /instructions /skills /cost /clear /quit</text>
     </box>
   );
 }
