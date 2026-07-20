@@ -24,7 +24,7 @@ Tests requiring external services skip with an explicit reason unless their opt-
 
 The live Unreal test first audits every available approved nested toolset against the exact UE 5.8 manifest, then routes `SceneTools.get_current_level` through the same policy executor used by the application. When a Blueprint path is supplied, it also resolves and reads that Blueprint's structure through the production composite. Run it only with a disposable editor session or a safely saved project open; the exercised calls are read-only.
 
-The exact model, checksum, server flags, and opt-in command are in [LOCAL_MODEL.md](LOCAL_MODEL.md). A passing local-model E2E run must contain an API-level structured `fs_read` call against an owner-approved source root outside the synthetic project; tool-shaped prose never satisfies the assertion. With live Unreal variables set, the natural Blueprint-question test must call `unreal_inspect_blueprint` and must not call any `fs_*` tool.
+The exact model, checksum, server flags, and opt-in command are in [LOCAL_MODEL.md](LOCAL_MODEL.md). A passing local-model E2E run must contain an API-level structured `fs_read` call against an owner-approved source root outside the synthetic project; tool-shaped prose never satisfies the assertion. With live Unreal variables set, natural project-wide and specific Blueprint questions must call `unreal_list_blueprints` and `unreal_inspect_blueprint` respectively, without calling any `fs_*` tool.
 
 ## Unreal policy source audit
 

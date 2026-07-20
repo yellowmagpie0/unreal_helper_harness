@@ -242,7 +242,7 @@ CLAUDE.local.md       ← detected, off by default</div>
             <div class="risk-row danger"><strong>Denied</strong><span>Traversal, symlink escapes, binaries, Unreal assets, common credentials, keys, excluded build/cache trees.</span><em>runtime</em></div>
             <div class="risk-row mutate"><strong>Bounded</strong><span>2 MiB file, 256 KiB result, 200 search/glob matches, common secret-pattern redaction.</span><em>maxima</em></div>
           </div>
-          <div class="callout warn"><strong>Separate namespace.</strong><p><code>/Game/...</code> is not a disk path. Blueprint semantics route through <code class="inline">unreal_inspect_blueprint</code>, whose nested Unreal reads remain policy checked.</p></div>
+          <div class="callout warn"><strong>Separate namespace.</strong><p><code>/Game/...</code> is not a disk path. Blueprint discovery and semantics route through <code class="inline">unreal_list_blueprints</code> and <code class="inline">unreal_inspect_blueprint</code>; nested Unreal reads remain policy checked.</p></div>
           <div class="callout"><strong>Absence is part of the API.</strong><p>There is no model-facing method for create, overwrite, append, rename, delete, chmod, process spawn, or source control.</p></div>
         </div>
         <div class="glass-panel">

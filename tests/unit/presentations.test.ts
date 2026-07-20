@@ -55,6 +55,7 @@ describe("rich HTML presentations", () => {
     expect(engineer).toContain("Extension workflow");
     expect(engineer).toContain("Informational; never gates a call");
     expect(engineer).toContain("Absolute read-only paths");
+    expect(engineer).toContain("unreal_list_blueprints");
     expect(blueprint).toContain("One bug · two model turns · zero hidden writes");
     expect(blueprint).toContain("/workspace/Studio/Game/AGENTS.override.md");
     expect(blueprint).toContain("/workspace/Studio/Game/DemoGame/.claude/CLAUDE.md");

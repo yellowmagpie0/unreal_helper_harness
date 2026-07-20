@@ -20,7 +20,7 @@
 
 The outer Epic `call_tool` mechanism is never a wildcard. The harness validates the nested toolset and operation against a compiled Unreal Engine 5.8 manifest. Unknown or missing catalog entries fail closed. Read calls cannot be smuggled through the mutation route or vice versa.
 
-`/Game/...` identifiers belong to Unreal's virtual content namespace. The dedicated Blueprint inspector does not decode package files or bypass policy: it composes only individually allowlisted read operations, limits candidate and graph output, and never requests mutation approval. Filesystem search results are not evidence that a virtual asset exists or is absent.
+`/Game/...` identifiers belong to Unreal's virtual content namespace and are rejected by filesystem tool validation. The dedicated Blueprint listing and inspection tools do not decode package files or bypass policy: they compose only individually allowlisted reads, bound lists and graph output, and never request mutation approval. Filesystem search results are not evidence that a virtual asset exists or is absent.
 
 ## Filesystem boundary
 

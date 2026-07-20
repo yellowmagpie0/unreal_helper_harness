@@ -63,6 +63,36 @@ class FakeApproval implements ApprovalProvider {
 const findActors = { toolset: POLICY_TOOLSETS.SCENE, tool: "find_actors", arguments: {} };
 
 describe("Unreal policy executor", () => {
+  test("lists Blueprints through the policy-controlled asset query", async () => {
+    const mcp = new FakeBlueprintMcp();
+    const approval = new FakeApproval({ approved: false });
+    const executor = new UnrealPolicyExecutor(new UnrealPolicyEngine(), new UnrealToolGateway(mcp), approval);
+    const result = await new ToolRouter(createUnrealTools(executor)).execute(
+      "unreal_list_blueprints",
+      JSON.stringify({ folder: "/Game" }),
+    );
+    expect(result.isError).toBeFalse();
+    expect(JSON.parse(result.output)).toMatchObject({
+      folder: "/Game",
+      total: 1,
+      blueprints: ["/Game/Interactables/JumpPad/BP_JumpPad"],
+    });
+    expect(mcp.calls).toEqual([{
+      name: "call_tool",
+      argumentsValue: {
+        toolset_name: POLICY_TOOLSETS.ASSET,
+        tool_name: "find_assets",
+        arguments: {
+          folder_path: "/Game",
+          name: "",
+          asset_type: { refPath: "/Script/Engine.Blueprint" },
+          recursive: true,
+        },
+      },
+    }]);
+    expect(approval.last).toBeUndefined();
+  });
+
   test("runs composite Blueprint inspection only through policy-controlled reads", async () => {
     const mcp = new FakeBlueprintMcp();
     const approval = new FakeApproval({ approved: false });

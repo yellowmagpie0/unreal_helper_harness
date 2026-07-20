@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { inspectBlueprint } from "../../src/agent/unreal-inspector.ts";
+import { inspectBlueprint, listBlueprints } from "../../src/agent/unreal-inspector.ts";
 import type { McpToolResult } from "../../src/mcp/types.ts";
 import { POLICY_TOOLSETS } from "../../src/policy/manifest.ts";
 import type { UnrealOperation } from "../../src/policy/types.ts";
@@ -20,10 +20,12 @@ class FakeBlueprintExecutor {
         ? { content: [{ type: "text", text: "Asset does not exist" }], isError: true }
         : success("BP_JumpPad_C");
     }
-    if (tool === "find_assets") return success([
-      "/Game/Interactables/JumpPad/NS_JumpPad",
-      "/Game/Interactables/JumpPad/BP_JumpPad",
-    ]);
+    if (tool === "find_assets") return args.asset_type
+      ? success(["/Game/Interactables/JumpPad/BP_JumpPad"])
+      : success([
+          "/Game/Interactables/JumpPad/NS_JumpPad",
+          "/Game/Interactables/JumpPad/BP_JumpPad",
+        ]);
     if (tool === "load_asset") return success({ refPath: "/Game/Interactables/JumpPad/BP_JumpPad.BP_JumpPad" });
     if (tool === "get_parent") return success({ refPath: "/Script/Engine.Actor" });
     if (tool === "list_variables") return success(["Velocity", "Exclusion Tag"]);
@@ -44,6 +46,42 @@ class FakeBlueprintExecutor {
 }
 
 describe("Blueprint inspector", () => {
+  test("lists Blueprint-family assets through the Blueprint class filter", async () => {
+    const executor = new FakeBlueprintExecutor();
+    const result = await listBlueprints(executor as never, "Game");
+    expect(result).toEqual({
+      requestedFolder: "Game",
+      folder: "/Game",
+      total: 1,
+      blueprints: ["/Game/Interactables/JumpPad/BP_JumpPad"],
+      omitted: 0,
+    });
+    expect(executor.calls).toEqual([{
+      toolset: POLICY_TOOLSETS.ASSET,
+      tool: "find_assets",
+      arguments: {
+        folder_path: "/Game",
+        name: "",
+        asset_type: { refPath: "/Script/Engine.Blueprint" },
+        recursive: true,
+      },
+    }]);
+  });
+
+  test("sorts, deduplicates, and bounds project-wide Blueprint listings", async () => {
+    const assets = Array.from({ length: 75 }, (_, index) => `/Game/BP_${String(74 - index).padStart(2, "0")}`);
+    const executor = {
+      async query() {
+        return success([...assets, assets[0]]);
+      },
+    };
+    const result = await listBlueprints(executor as never, "/Game");
+    expect(result.total).toBe(75);
+    expect(result.omitted).toBe(25);
+    expect(result.blueprints).toHaveLength(50);
+    expect((result.blueprints as string[]).slice(0, 2)).toEqual(["/Game/BP_00", "/Game/BP_01"]);
+  });
+
   test("resolves a Game folder and reads Blueprint structure through Unreal references", async () => {
     const executor = new FakeBlueprintExecutor();
     const result = await inspectBlueprint(executor as never, "Game/Interactables/JumpPad");

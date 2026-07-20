@@ -50,7 +50,7 @@ function demoBackend(events: ModelEventBus): TuiBackend {
       omitted: 0,
       diagnostics: [],
     },
-    toolNames: ["fs_list", "fs_stat", "fs_read", "fs_glob", "fs_search", "activate_skill", "load_skill_resource", "unreal_inspect_blueprint", "unreal_query", "unreal_change_batch"],
+    toolNames: ["fs_list", "fs_stat", "fs_read", "fs_glob", "fs_search", "activate_skill", "load_skill_resource", "unreal_list_blueprints", "unreal_inspect_blueprint", "unreal_query", "unreal_change_batch"],
     async ask() {
       events.emit({ type: "tool_call", call: { id: "demo-1", name: "unreal_query", argumentsJson: '{"toolset":"editor_toolset.toolsets.asset.AssetTools","tool":"get_referencers","arguments":{"asset":"/Game/Art/Materials/M_Glow"}}' } });
       events.emit({ type: "text_delta", delta: "M_Glow is referenced by 3 assets:\n\n• MI_Glow_Blue\n• BP_Sign_Large\n• L_Downtown_Persistent\n\nNo project files were modified." });

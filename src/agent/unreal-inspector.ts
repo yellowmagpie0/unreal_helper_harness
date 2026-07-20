@@ -9,6 +9,7 @@ const MAX_VARIABLES = 64;
 const MAX_IMPLEMENTED_MEMBERS = 32;
 const MAX_GRAPH_CHARACTERS = 4_000;
 const MAX_TOTAL_GRAPH_CHARACTERS = 6_000;
+const MAX_LISTED_BLUEPRINTS = 50;
 
 type JsonRecord = Record<string, unknown>;
 
@@ -57,7 +58,7 @@ async function query(
   return returnValue(await executor.query(operation), operation);
 }
 
-function normalizeBlueprintPath(value: string): string {
+function normalizeUnrealContentPath(value: string, allowGameRoot: boolean): string {
   let path = value.trim().replaceAll("\\", "/");
   if (/^Game(?:\/|$)/u.test(path)) path = `/${path}`;
   path = path.replace(/\/{2,}/gu, "/").replace(/\/$/u, "");
@@ -66,13 +67,17 @@ function normalizeBlueprintPath(value: string): string {
   const objectSeparator = path.indexOf(".", slash + 1);
   if (objectSeparator !== -1) path = path.slice(0, objectSeparator);
 
-  if (!path.startsWith("/Game/")) {
-    throw new Error("Blueprint path must be an Unreal virtual content path beginning /Game/... or Game/...");
+  if (!path.startsWith("/Game/") && !(allowGameRoot && path === "/Game")) {
+    throw new Error("Path must be an Unreal virtual content path beginning /Game or Game");
   }
   if (path.length > 1_024 || path.split("/").some((part) => part === "." || part === "..")) {
     throw new Error("Blueprint path is invalid");
   }
   return path;
+}
+
+function normalizeBlueprintPath(value: string): string {
+  return normalizeUnrealContentPath(value, false);
 }
 
 function pathName(path: string): string {
@@ -278,5 +283,24 @@ export async function inspectBlueprint(executor: UnrealPolicyExecutor, rawPath: 
     omittedImplementedEvents: events.omitted,
     graphs,
     omittedGraphs: Math.max(0, graphRefs.length - graphs.length),
+  };
+}
+
+/** List Blueprint-family assets under one Unreal virtual content folder. */
+export async function listBlueprints(executor: UnrealPolicyExecutor, rawFolder: string): Promise<JsonRecord> {
+  const folder = normalizeUnrealContentPath(rawFolder, true);
+  const found = asStringArray(await query(executor, POLICY_TOOLSETS.ASSET, "find_assets", {
+    folder_path: folder,
+    name: "",
+    asset_type: { refPath: "/Script/Engine.Blueprint" },
+    recursive: true,
+  }), "Blueprint asset");
+  const unique = [...new Set(found)].sort();
+  return {
+    requestedFolder: rawFolder,
+    folder,
+    total: unique.length,
+    blueprints: unique.slice(0, MAX_LISTED_BLUEPRINTS),
+    omitted: Math.max(0, unique.length - MAX_LISTED_BLUEPRINTS),
   };
 }

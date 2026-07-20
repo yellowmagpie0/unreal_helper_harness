@@ -4,10 +4,16 @@ import type { SkillRegistry } from "../instructions/skills.ts";
 import type { UnrealPolicyExecutor } from "../policy/executor.ts";
 import type { UnrealChangeOperation, UnrealOperation } from "../policy/types.ts";
 import type { RoutedTool } from "./router.ts";
-import { inspectBlueprint } from "./unreal-inspector.ts";
+import { inspectBlueprint, listBlueprints } from "./unreal-inspector.ts";
 
-const pathSchema = z.object({ path: z.string().min(1) });
-const optionalPathSchema = z.object({ path: z.string().default(".") });
+const pathValueSchema = z.string().min(1);
+const filesystemPathValueSchema = pathValueSchema.refine(
+  (value) => !/^\/?Game(?:\/|$)/u.test(value.trim().replaceAll("\\", "/")),
+  "Unreal virtual /Game paths must use an Unreal tool, not a filesystem tool",
+);
+const pathSchema = z.object({ path: pathValueSchema });
+const filesystemPathSchema = z.object({ path: filesystemPathValueSchema });
+const optionalPathSchema = z.object({ path: filesystemPathValueSchema.default(".") });
 const recordSchema = z.record(z.string(), z.unknown());
 const unrealOperationSchema = z.object({
   toolset: z.string().min(1),
@@ -44,7 +50,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
         description: "Inspect metadata for a real filesystem path within an approved read-only root. Never use it for Unreal virtual /Game/... paths or to inspect .uasset/.umap content; use an Unreal tool instead.",
         parameters: strictObject({ path: { type: "string" } }, ["path"]),
       },
-      validate: validator(pathSchema),
+      validate: validator(filesystemPathSchema),
       execute: ({ path }) => fs.stat(path as string),
     },
     {
@@ -57,7 +63,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
           length: { type: ["integer", "null"], minimum: 1, description: "Characters to read; use null to read the remainder of the file" },
         }, ["path", "offset", "length"]),
       },
-      validate: validator(z.object({ path: z.string().min(1), offset: z.number().int().nonnegative().nullable(), length: z.number().int().positive().nullable() })),
+      validate: validator(z.object({ path: filesystemPathValueSchema, offset: z.number().int().nonnegative().nullable(), length: z.number().int().positive().nullable() })),
       execute: ({ path, offset, length }) => fs.read(path as string, (offset as number | null) ?? 0, (length as number | null) ?? undefined),
     },
     {
@@ -66,7 +72,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
         description: "Find real filesystem paths matching a bounded relative glob under an approved read-only root. Do not use this to find Unreal /Game/... assets or infer that an Unreal asset is absent; use an Unreal tool.",
         parameters: strictObject({ pattern: { type: "string" }, root: { type: "string" } }, ["pattern", "root"]),
       },
-      validate: validator(z.object({ pattern: z.string().min(1), root: z.string().default(".") })),
+      validate: validator(z.object({ pattern: z.string().min(1), root: filesystemPathValueSchema.default(".") })),
       execute: ({ pattern, root }) => fs.glob(pattern as string, root as string),
     },
     {
@@ -75,7 +81,7 @@ export function createFilesystemTools(fs: ReadOnlyFsService): RoutedTool[] {
         description: "Search text in real files under an approved read-only root without modifying them. Binary Unreal assets are not searchable, so never use this to find or inspect a /Game/... asset; use an Unreal tool.",
         parameters: strictObject({ query: { type: "string" }, root: { type: "string" } }, ["query", "root"]),
       },
-      validate: validator(z.object({ query: z.string().min(1), root: z.string().default(".") })),
+      validate: validator(z.object({ query: z.string().min(1), root: filesystemPathValueSchema.default(".") })),
       execute: ({ query, root }) => fs.search(query as string, root as string),
     },
   ];
@@ -106,6 +112,20 @@ export function createSkillTools(registry: SkillRegistry): RoutedTool[] {
 
 export function createUnrealTools(executor: UnrealPolicyExecutor): RoutedTool[] {
   return [
+    {
+      definition: {
+        name: "unreal_list_blueprints",
+        description: "Primary read-only tool for listing or discovering Blueprints in the project or below an Unreal virtual content folder. Use folder /Game for the whole project. Never use fs_list or fs_glob to enumerate Unreal assets.",
+        parameters: strictObject({
+          folder: {
+            type: "string",
+            description: "Unreal virtual content folder; use /Game to list project Blueprints",
+          },
+        }, ["folder"]),
+      },
+      validate: validator(z.object({ folder: pathValueSchema })),
+      execute: ({ folder }) => listBlueprints(executor, folder as string),
+    },
     {
       definition: {
         name: "unreal_inspect_blueprint",

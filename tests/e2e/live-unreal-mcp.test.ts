@@ -45,7 +45,13 @@ liveBlueprintTest("resolves and inspects a real Blueprint from its Unreal virtua
         throw new Error("Blueprint inspection must never request approval");
       },
     });
-    const result = await new ToolRouter(createUnrealTools(executor)).execute(
+    const router = new ToolRouter(createUnrealTools(executor));
+    const listing = await router.execute("unreal_list_blueprints", JSON.stringify({ folder: "/Game" }));
+    expect(listing.isError, listing.output).toBeFalse();
+    const listed = JSON.parse(listing.output) as { blueprints: string[] };
+    expect(listed.blueprints.some((path) => path.includes("BP_"))).toBeTrue();
+
+    const result = await router.execute(
       "unreal_inspect_blueprint",
       JSON.stringify({ path: liveBlueprintPath }),
     );

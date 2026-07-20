@@ -36,7 +36,9 @@ Tell me more about Game/LevelPrototyping/Interactable/JumpPad blueprint
 
 For a Blueprint, the harness uses its dedicated read-only Unreal inspector. The path may identify the Blueprint asset itself (for example, `/Game/Interactables/BP_Door`) or a containing folder with one unambiguous `BP_*` asset. The inspector resolves the asset in the live Editor and returns its parent class, variables, implemented functions and events, and bounded graph DSL. If several Blueprints match, it reports the candidates instead of guessing.
 
-Filesystem tools cannot decode `.uasset` or `.umap` files and must not be used to determine whether a `/Game/...` asset exists. The on-disk equivalent of `/Game/Foo/BP_Bar` is normally `Content/Foo/BP_Bar.uasset`, but that mapping is useful only for locating the binary file; semantic asset inspection still goes through Unreal MCP. Keep the correct project open in Unreal Editor while asking content questions.
+For a project-wide question such as “tell me more about the Blueprints in this project,” the harness uses `unreal_list_blueprints` with `/Game`. This returns a bounded list of Blueprint-family asset paths—including interfaces, animation Blueprints, UI Blueprints, and other Blueprint-derived asset types—from the live asset registry. You can then ask it to inspect one of those paths in detail.
+
+Filesystem tools cannot decode `.uasset` or `.umap` files and reject virtual paths such as `/Game` before touching the filesystem. The on-disk equivalent of `/Game/Foo/BP_Bar` is normally `Content/Foo/BP_Bar.uasset`, but that mapping is useful only for locating the binary file; asset discovery and semantic inspection still go through Unreal MCP. Keep the correct project open in Unreal Editor while asking content questions.
 
 ## Interactive terminal
 
